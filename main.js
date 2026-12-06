@@ -1,21 +1,31 @@
 (function () {
-  const T = window.TI;
+  const T = window.TI, G = T.Guide;
   const $ = (id) => document.getElementById(id);
   const KEY = 'incremental-blocks-save';
   const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1'];
-  const SKILLS = { skillBomb: { key: 'b', cd: 30 }, skillGold: { key: 'g', cd: 60 }, skillTurbo: { key: 't', cd: 45 } };
+  const SKILLS = {
+    skillBomb: { key: 'b', cd: 30, icon: 'crosshair' },
+    skillGold: { key: 'g', cd: 60, icon: 'star' },
+    skillTurbo: { key: 't', cd: 45, icon: 'zap' },
+  };
 
-  let S = T.newState();
-  try { const r = T.deserialize(localStorage.getItem(KEY) || ''); if (r.ok) S = Object.assign(T.newState(), r.state); } catch (e) {}
-  if (!S.lang) S.lang = T.detectLang(navigator.language);
+  function load() {
+    try { const r = T.deserialize(localStorage.getItem(KEY) || ''); if (r.ok) return G.normalize(T.hydrate(r.state)); } catch (e) {}
+    return T.hydrate({ points: 0, lv: {} });
+  }
+  let S = load();
+  if (!S.lang || !T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
 
   const lv = (id) => T.lvl(S, id);
-  const dims = () => ({ w: 6 + lv('boardW'), h: 12 + lv('boardH') });
+  const tr = (k) => T.t(S.lang, k);
+  const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
+  let homeOpen = true, setOpen = false;
+  const paused = () => homeOpen || setOpen;
 
   const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
-  const say = (k) => { $('msg').textContent = T.t(S.lang, k); msgTimer = 3; };
+  const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
   const save = () => { try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
   const botOn = () => lv('botUnlock') > 0;
 
@@ -25,7 +35,7 @@
     const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + dur);
-    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.gain.setValueAtTime(Math.max(0.0002, vol * S.settings.volume), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur);
   }
   const SFX = {
@@ -37,7 +47,7 @@
     skill: [() => tone(500, 0.25, 'sawtooth', 0.05, 500), 100],
   };
   function sfx(name, arg) {
-    if (S.muted) return;
+    if (S.muted || S.settings.volume <= 0) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') ac.resume();
@@ -52,6 +62,7 @@
   // ---------- effetti visivi (unità = celle) ----------
   const fx = { flashes: [], parts: [], floats: [] };
   function burst(rows, pts) {
+    if (!S.settings.effects) return;
     for (const y of rows) {
       fx.flashes.push({ y, t: 0.35 });
       for (let i = 0; i < 6 && fx.parts.length < 150; i++)
@@ -59,42 +70,75 @@
     }
     if (rows.length && fx.floats.length < 12) fx.floats.push({ x: board.w / 2, y: rows[0], t: 0.9, s: '+' + T.fmt(pts) });
   }
-  function shake() { cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake'); }
-  function bump() { const p = $('points'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
+  function shake() { if (!S.settings.effects) return; cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake'); }
+  function bump() { if (!S.settings.effects) return; const p = $('points'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 
+  // ---------- tutorial e mascotte ----------
+  const evt = (name) => { const s = G.tutEvent(S, name); if (s !== S) { S = s; renderHint(); } };
+  function startMascot() { S = G.mascotStart(S); save(); curKey = null; renderMascot(); }
+
+  // ---------- gioco ----------
   function spawn() {
     while (queue.length < 2) queue.push(rnd());
     const type = queue.shift();
     const wid = Math.max(...T.PIECES[type][0].map((c) => c[0])) + 1;
     piece = { type, rot: 0, x: Math.floor((board.w - wid) / 2), y: 0 };
+    plan = null;
     if (T.collides(board, piece)) overflow();
   }
   function overflow() {
+    plan = null;
+    const penalty = S.mascot > 0; // prima della mascotte è un normale game over, senza penalità
     board = T.newBoard(board.w, board.h);
-    S.points = Math.max(0, S.points - 2 * T.scoreForClear(S, 1));
-    say('overflow'); sfx('over'); shake();
+    if (penalty) { S.points = Math.max(0, S.points - 2 * T.scoreForClear(S, 1)); say('overflow'); } else say('gameover');
+    sfx('over'); shake();
     piece = { type: queue.shift() || rnd(), rot: 0, x: Math.floor(board.w / 2) - 1, y: 0 };
+    while (queue.length < 2) queue.push(rnd());
+    if (G.mascotAppears(S, 'overflow')) startMascot();
   }
   function reward(lines, rows) {
     if (!lines) return;
     let pts = T.scoreForClear(S, lines);
     if (gold > 0) pts *= 3;
-    S.points += pts;
-    burst(rows, pts); sfx('clear', lines); bump();
+    S.points += pts; S.earned += pts; S.lines += lines;
+    burst(rows, pts); sfx('clear', lines); bump(); evt('line');
   }
   function placeAndNext() {
     piece.y = T.dropY(board, piece);
     const r = T.lock(board, piece);
     board = r.board; sfx('lock'); reward(r.cleared, r.rows);
     if (gold > 0) gold--;
+    S.pieces++;
+    if (G.mascotAppears(S, 'piece')) startMascot();
     spawn();
   }
-  function botStep() {
-    const lvl = T.botLevel(S);
+
+  // Il bot decide dove andare, poi ruota/sposta/scende un passo alla volta come un giocatore.
+  // Oltre INSTANT_PPS pezzi/s l'animazione non avrebbe senso e piazza subito.
+  const INSTANT_PPS = 8;
+  let plan = null;
+  function makePlan() {
     while (queue.length < 2) queue.push(rnd());
-    const m = T.chooseMove(board, piece.type, lvl, Math.random, queue[0]);
-    piece.rot = m.rot; piece.x = m.x;
-    if (T.collides(board, piece)) return overflow();
+    const m = T.chooseMove(board, piece.type, T.botLevel(S), Math.random, queue[0]);
+    const target = { ...piece, rot: m.rot, x: m.x };
+    if (T.collides(board, target)) { overflow(); return null; }
+    return { rot: m.rot, x: m.x, steps: m.rot + Math.abs(m.x - piece.x) + (T.dropY(board, target) - piece.y) + 1 };
+  }
+  function botAct() { // un'azione = un tasto premuto
+    if (!plan) { plan = makePlan(); if (!plan) return; }
+    const p = plan;
+    if (piece.rot % 4 !== p.rot) {
+      const q = { ...piece, rot: (piece.rot + 1) % 4 };
+      piece = T.collides(board, q) ? { ...piece, rot: p.rot, x: p.x } : q;
+    } else if (piece.x !== p.x) {
+      const q = { ...piece, x: piece.x + Math.sign(p.x - piece.x) };
+      piece = T.collides(board, q) ? { ...piece, x: p.x } : q;
+    } else if (piece.y < T.dropY(board, piece)) piece = { ...piece, y: piece.y + 1 };
+    else placeAndNext();
+  }
+  function botInstant() {
+    plan = makePlan(); if (!plan) return;
+    piece = { ...piece, rot: plan.rot, x: plan.x }; plan = null;
     placeAndNext();
   }
 
@@ -105,10 +149,10 @@
   }
 
   function useSkill(id) {
-    if (!lv(id) || cd[id] > 0) return;
+    if (!lv(id) || cd[id] > 0 || paused()) return;
     cd[id] = SKILLS[id].cd; sfx('skill');
     if (id === 'skillBomb') {
-      let top = board.cells.findIndex((r) => r.some(Boolean));
+      const top = board.cells.findIndex((r) => r.some(Boolean));
       if (top < 0) return;
       const rows = [];
       for (let y = top; y < Math.min(board.h, top + 3); y++) { board.cells[y] = Array(board.w).fill(0); rows.push(y); }
@@ -121,18 +165,17 @@
   // ---------- rendering ----------
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
-    const cell = Math.max(10, Math.floor(Math.min(360 / board.w, 520 / board.h)));
+    const cell = Math.max(16, Math.floor(Math.min(420 / board.w, (innerHeight - 240) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
-    const block = (x, y, id, a) => {
-      ctx.globalAlpha = a; ctx.fillStyle = COLORS[id]; ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2); ctx.globalAlpha = 1;
-    };
+    const block = (x, y, id, a) => { ctx.globalAlpha = a; block3d(ctx, x * cell, y * cell, cell, COLORS[id]); ctx.globalAlpha = 1; };
     for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x]) block(x, y, board.cells[y][x], 1);
-    if (!botOn()) {
-      const id = T.TYPES.indexOf(piece.type) + 1, gy = T.dropY(board, piece);
-      for (const [dx, dy] of T.cellsOf(piece)) { block(piece.x + dx, gy + dy, id, 0.22); }
-      for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, piece.y + dy, id, 1);
+    const id = T.TYPES.indexOf(piece.type) + 1;
+    if (!botOn() && S.settings.ghost) { // ombra di atterraggio solo per il giocatore
+      const gy = T.dropY(board, piece);
+      for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, gy + dy, id, 0.22);
     }
+    for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, piece.y + dy, id, 1);
     // effetti
     for (const f of fx.flashes) { ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.max(0, f.t / 0.35) * 0.8; ctx.fillRect(0, f.y * cell, cv.width, cell); }
     for (const p of fx.parts) { ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.t / 0.6); ctx.fillRect(p.x * cell, p.y * cell, 4, 4); }
@@ -153,66 +196,181 @@
     const type = queue[0]; if (!type) return;
     const cs = T.PIECES[type][0], c = 16;
     const w = Math.max(...cs.map((p) => p[0])) + 1, h = Math.max(...cs.map((p) => p[1])) + 1;
-    nctx.fillStyle = COLORS[T.TYPES.indexOf(type) + 1];
-    for (const [x, y] of cs) nctx.fillRect(Math.round((nx.width - w * c) / 2) + x * c + 1, Math.round((nx.height - h * c) / 2) + y * c + 1, c - 2, c - 2);
+    for (const [x, y] of cs) block3d(nctx, Math.round((nx.width - w * c) / 2) + x * c, Math.round((nx.height - h * c) / 2) + y * c, c, COLORS[T.TYPES.indexOf(type) + 1]);
+  }
+
+  // Blocco "tridimensionale": faccia centrale + 4 bordi smussati chiari/scuri + riflesso.
+  function mix(hex, to, t) {
+    const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+    return 'rgb(' + c.map((v) => Math.round(v + (to - v) * t)).join(',') + ')';
+  }
+  function block3d(g, x, y, s, col) {
+    const p = 1, b = Math.max(2, Math.round(s * 0.2)), x0 = x + p, y0 = y + p, x1 = x + s - p, y1 = y + s - p;
+    const poly = (fill, pts) => { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+    poly(mix(col, 255, 0.55), [x0, y0, x1, y0, x1 - b, y0 + b, x0 + b, y0 + b]); // alto (luce)
+    poly(mix(col, 255, 0.25), [x0, y0, x0 + b, y0 + b, x0 + b, y1 - b, x0, y1]); // sinistra
+    poly(mix(col, 0, 0.3), [x1, y0, x1, y1, x1 - b, y1 - b, x1 - b, y0 + b]); // destra
+    poly(mix(col, 0, 0.55), [x0, y1, x0 + b, y1 - b, x1 - b, y1 - b, x1, y1]); // basso (ombra)
+    g.fillStyle = col; g.fillRect(x0 + b, y0 + b, x1 - x0 - 2 * b, y1 - y0 - 2 * b);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + b + 1, y0 + b + 1, Math.max(1, (x1 - x0 - 2 * b) * 0.4), 2);
+  }
+
+  // Sfondo della pagina iniziale: blocchi che cadono piano.
+  const hb = $('homebg'), hctx = hb.getContext('2d');
+  const bits = Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.1, s: 18 + Math.random() * 30, c: COLORS[1 + Math.floor(Math.random() * 7)] }));
+  function drawHome(dt) {
+    if (hb.width !== innerWidth || hb.height !== innerHeight) { hb.width = innerWidth; hb.height = innerHeight; }
+    hctx.clearRect(0, 0, hb.width, hb.height);
+    for (const b of bits) {
+      b.y += b.v * dt; if (b.y > 1.1) { b.y = -0.1; b.x = Math.random(); }
+      block3d(hctx, b.x * hb.width, b.y * hb.height, b.s, b.c);
+    }
   }
 
   // ---------- UI ----------
-  const tr = (k) => T.t(S.lang, k);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function labelBtn(btn, name, text) { btn.replaceChildren(T.icon(name, 16), ...(text ? [document.createTextNode(' ' + text)] : [])); }
+  function keycap(k) { const e = el('kbd'); if (T.ICON_NAMES.includes(k)) e.append(T.icon(k, 14)); else e.textContent = k; return e; }
+  function keyRow(keys, label) { const r = el('div', 'ctl'); for (const k of keys) r.append(keycap(k)); r.append(el('span', '', label)); return r; }
+
+  function buildControls() {
+    const box = $('ctlList'); box.replaceChildren(
+      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move')),
+      keyRow(['arrow-up', 'X'], tr('ctl_rotate')),
+      keyRow(['arrow-down'], tr('ctl_soft')),
+      keyRow(['Space'], tr('ctl_hard')),
+    );
+    for (const id of Object.keys(SKILLS)) if (lv(id)) box.append(keyRow([SKILLS[id].key.toUpperCase()], tr('up_' + id)));
+  }
+
   function buildShop() {
-    const box = $('ups'); box.innerHTML = '';
-    for (const u of T.UPGRADES) {
-      if (u.needsBot && !botOn()) continue;
-      const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l);
-      const row = document.createElement('div'); row.className = 'up';
-      const name = document.createElement('div');
-      const sm = document.createElement('small'); sm.textContent = u.max > 1 ? tr('level') + ' ' + l : '';
-      name.append(tr('up_' + u.id), sm);
-      const b = document.createElement('button');
-      b.textContent = maxed ? tr('max') : T.fmt(c);
-      b.disabled = maxed || S.points < c;
-      b.dataset.cost = c; b.dataset.max = maxed ? 1 : 0;
-      b.onclick = () => {
-        const n = T.buy(S, u.id); if (!n) return;
-        S = n; sfx('buy'); applySize(); save(); buildAll();
-      };
-      row.append(name, b); box.append(row);
+    const sh = $('shop'), wasHidden = sh.hidden;
+    sh.hidden = !(S.mascot >= 2); // il negozio non esiste finché non arriva la mascotte
+    if (wasHidden && !sh.hidden) { sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); }
+    const box = $('ups'); box.replaceChildren();
+    const view = T.shopView(S);
+    for (const g of T.GROUPS) {
+      const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
+      const teaser = T.UPGRADES.find((u) => u.group === g && u.id === view.teaser);
+      if (!rows.length && !teaser) continue;
+      box.append(el('div', 'grp', tr('grp_' + g)));
+      for (const u of rows) box.append(upRow(u));
+      if (teaser) {
+        const row = el('div', 'up teaser'); row.append(el('div', '', '???'), T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
+      }
     }
   }
+  function upRow(u) {
+    const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l);
+    const row = el('div', 'up'), name = el('div', '', tr('up_' + u.id));
+    if (u.max > 1) name.append(el('small', '', tr('level') + ' ' + l));
+    const b = el('button', S.mascot === 2 && u.id === 'botUnlock' ? 'pulse' : '', maxed ? tr('max') : T.fmt(c));
+    b.disabled = maxed || S.points < c; b.dataset.cost = c; b.dataset.max = maxed ? 1 : 0;
+    b.onclick = () => {
+      const n = T.buy(S, u.id); if (!n) return;
+      S = G.sync(n); sfx('buy'); applySize(); save(); lastKey = null; refreshLive(true);
+    };
+    row.append(name, b); return row;
+  }
   function buildSkills() {
-    const box = $('skills'); box.innerHTML = '';
+    const box = $('skills'); box.replaceChildren();
     for (const id of Object.keys(SKILLS)) {
       if (!lv(id)) continue;
-      const b = document.createElement('button'); b.id = 'sk_' + id;
+      const b = el('button', 'skill'); b.id = 'sk_' + id; b.title = tr('d_' + id);
+      const txt = el('div', '', tr('up_' + id)); txt.append(el('small', '', tr('d_' + id)));
+      b.append(T.icon(SKILLS[id].icon, 20), txt, keycap(SKILLS[id].key.toUpperCase()), el('div', 'cd'));
       b.onclick = () => useSkill(id); box.append(b);
     }
   }
+  function renderHint() {
+    const step = G.tutStep(S), h = $('hint');
+    h.hidden = !step || paused();
+    if (h.hidden) return;
+    $('hintText').textContent = tr('tut_' + step);
+    const keys = { move: ['arrow-left', 'arrow-right'], rotate: ['arrow-up'], drop: ['Space'], line: [] }[step];
+    $('hintKeys').replaceChildren(...keys.map(keycap));
+  }
+  let curMsg = null, curKey = null;
+  const MASCOT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" class="blocky" viewBox="0 0 64 64" width="72" height="72"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe8f5"/><stop offset="1" stop-color="#2fa9bd"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="12" fill="#1c7f90"/><rect x="4" y="4" width="56" height="52" rx="12" fill="url(#mg)"/><rect x="10" y="9" width="30" height="5" rx="2.5" fill="#fff" opacity=".4"/><g class="eye"><ellipse cx="22" cy="30" rx="6" ry="7" fill="#fff"/><circle cx="23" cy="31" r="3.2" fill="#15162a"/></g><g class="eye"><ellipse cx="42" cy="30" rx="6" ry="7" fill="#fff"/><circle cx="43" cy="31" r="3.2" fill="#15162a"/></g><path d="M22 44 Q32 53 42 44" stroke="#15162a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="14" cy="42" r="3.5" fill="#ff8aa0" opacity=".6"/><circle cx="50" cy="42" r="3.5" fill="#ff8aa0" opacity=".6"/></svg>';
+  $('mascotArt').append(document.importNode(new DOMParser().parseFromString(MASCOT_SVG, 'image/svg+xml').documentElement, true));
+  function renderMascot() {
+    const msg = G.message(S, T.shopView(S).visible);
+    const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang : '';
+    if (key === curKey) return; curKey = key; curMsg = msg;
+    const box = $('mascot'); box.hidden = !msg; if (!msg) return;
+    box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+    $('bubbleText').textContent = tr('mascot_' + msg.id);
+    $('bubbleOk').hidden = !msg.ok; $('bubbleOk').textContent = tr('ok');
+  }
+  $('bubbleOk').onclick = () => { S = G.ack(S, curMsg); save(); curKey = null; lastKey = null; refreshLive(true); };
+
   function buildStatic() {
     document.title = tr('title'); document.documentElement.lang = S.lang;
-    $('title').textContent = tr('title'); $('langLabel').textContent = tr('language');
-    $('export').textContent = tr('export'); $('import').textContent = tr('import');
-    $('shopTitle').textContent = tr('shop'); $('controls').textContent = tr('controls');
-    $('nextLabel').textContent = tr('next'); $('mute').title = tr('sound'); $('mute').textContent = S.muted ? '🔇' : '🔊';
-    $('mode').textContent = botOn() ? tr('botOn') : tr('manual');
+    $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
+    $('ptsLabel').textContent = tr('points'); $('linesLabel').textContent = tr('lines'); $('nextLabel').textContent = tr('next');
+    $('shopTitle').textContent = tr('shop'); $('ctlTitle').textContent = tr('ctl_title');
+    $('hintSkip').textContent = tr('skip');
+    labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
+    labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
+    labelBtn($('homeBtn'), 'home', ''); $('homeBtn').title = tr('home');
+    labelBtn($('playBtn'), 'play', S.pieces > 0 || S.points > 0 ? tr('continue') : tr('play'));
+    labelBtn($('homeSettings'), 'settings', tr('settings'));
+    $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
+    $('setVolL').textContent = tr('volume'); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost');
+    labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
+    labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
+    $('setSound').checked = !S.muted; $('setVol').value = S.settings.volume; $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
+    $('lang').value = $('homeLang').value = S.lang;
   }
-  function buildAll() { buildStatic(); buildShop(); buildSkills(); }
+  function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
-  function refreshLive() {
-    $('points').textContent = tr('points') + ': ' + T.fmt(S.points);
+  let lastKey = null;
+  function refreshLive(force) {
+    const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
+    const v = T.shopView(S), key = v.visible.join() + '|' + v.teaser + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
+    if (key !== lastKey || force) { lastKey = key; buildAll(); }
+    renderMascot();
+    $('points').textContent = T.fmt(S.points); $('lines').textContent = T.fmt(S.lines);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;
-      b.disabled = cd[id] > 0;
-      b.textContent = tr('up_' + id).replace(/^[^:]*:\s*/, '') + ' [' + SKILLS[id].key.toUpperCase() + ']' + (cd[id] > 0 ? ' ' + Math.ceil(cd[id]) + 's' : '');
+      b.disabled = cd[id] > 0; b.querySelector('.cd').style.width = (cd[id] / SKILLS[id].cd) * 100 + '%';
     }
   }
 
-  const sel = $('lang');
-  for (const l of Object.keys(T.STRINGS)) { const o = document.createElement('option'); o.value = l; o.textContent = l.toUpperCase(); sel.append(o); }
-  sel.value = S.lang;
-  sel.onchange = () => { S.lang = sel.value; save(); buildAll(); };
-
+  // ---------- menu: pagina iniziale e impostazioni ----------
+  const langs = Object.keys(T.STRINGS);
+  for (const sel of [$('lang'), $('homeLang')]) {
+    for (const l of langs) { const o = el('option', '', l.toUpperCase()); o.value = l; sel.append(o); }
+    sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
+  }
+  function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); }
+  function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); }
+  function openSettings() { setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
+  function closeSettings() { setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
+  $('playBtn').onclick = closeHome;
+  $('homeBtn').onclick = openHome;
+  $('gear').onclick = $('homeSettings').onclick = openSettings;
+  $('setBack').onclick = closeSettings;
+  $('hintSkip').onclick = () => { S = G.tutSkip(S); renderHint(); save(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
+  $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
+  $('setVol').oninput = (e) => { S.settings.volume = +e.target.value; };
+  $('setVol').onchange = () => sfx('buy');
+  $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
+  $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
+
+  function applyState() {
+    board = null; piece = null; queue = []; plan = null; botAcc = 0; gold = 0; turbo = 0;
+    for (const k in cd) cd[k] = 0;
+    if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
+    applySize(); curKey = null; lastKey = null; refreshLive(true);
+  }
+  $('reset').onclick = () => {
+    if (!confirm(tr('resetConfirm'))) return;
+    S = T.hydrate({ points: 0, lv: {}, lang: S.lang, muted: S.muted, settings: S.settings });
+    save(); applyState();
+  };
   $('export').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([T.serialize(S)], { type: 'application/json' }));
@@ -225,23 +383,23 @@
     rd.onload = () => {
       const r = T.deserialize(String(rd.result));
       if (!r.ok) return say('importError');
-      S = Object.assign(T.newState(), r.state); if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
-      board = null; piece = null; queue = []; applySize(); sel.value = S.lang; save(); buildAll(); say('importOk');
+      S = G.normalize(T.hydrate(r.state)); save(); applyState(); say('importOk');
     };
     rd.readAsText(f);
   };
 
   // ---------- input (fase manuale) ----------
   document.addEventListener('keydown', (e) => {
+    if (paused()) return;
     const k = e.key.toLowerCase();
     for (const [id, s] of Object.entries(SKILLS)) if (k === s.key) useSkill(id);
     if (botOn()) return;
-    const mv = (dx) => { const q = { ...piece, x: piece.x + dx }; if (!T.collides(board, q)) { piece = q; sfx('move'); } };
+    const mv = (dx) => { const q = { ...piece, x: piece.x + dx }; if (!T.collides(board, q)) { piece = q; sfx('move'); evt('move'); } };
     if (k === 'arrowleft') mv(-1);
     else if (k === 'arrowright') mv(1);
-    else if (k === 'arrowup' || k === 'x') { piece = T.rotate(board, piece, 1); sfx('rotate'); }
+    else if (k === 'arrowup' || k === 'x') { piece = T.rotate(board, piece, 1); sfx('rotate'); evt('rotate'); }
     else if (k === 'arrowdown') { const q = { ...piece, y: piece.y + 1 }; if (!T.collides(board, q)) piece = q; }
-    else if (k === ' ') placeAndNext();
+    else if (k === ' ') { evt('drop'); placeAndNext(); }
     else return;
     e.preventDefault();
   });
@@ -250,13 +408,20 @@
   let last = performance.now(), saveT = 0, uiT = 0;
   function frame(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
+    if (homeOpen) drawHome(dt);
+    if (paused()) { draw(); requestAnimationFrame(frame); return; }
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
     if (botOn()) {
-      botAcc += dt * T.botLevel(S).piecesPerSec * (turbo > 0 ? 3 : 1);
-      const t0 = performance.now();
-      while (botAcc >= 1 && performance.now() - t0 < 8) { botStep(); botAcc--; }
+      const pps = T.botLevel(S).piecesPerSec * (turbo > 0 ? 3 : 1), t0 = performance.now();
+      if (pps > INSTANT_PPS) {
+        botAcc += dt * pps;
+        while (botAcc >= 1 && performance.now() - t0 < 8) { botInstant(); botAcc--; }
+      } else {
+        botAcc += dt * pps * (plan ? plan.steps : 8); // un pezzo dura 1/pps secondi
+        while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
+      }
       botAcc = Math.min(botAcc, 5); // niente accumulo infinito se il computer non regge
     } else {
       fall += dt;
@@ -272,7 +437,7 @@
     requestAnimationFrame(frame);
   }
 
-  applySize(); buildAll(); refreshLive();
+  applySize(); buildAll(); refreshLive(true);
   addEventListener('beforeunload', save);
   requestAnimationFrame(frame);
 })();

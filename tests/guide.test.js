@@ -1,0 +1,49 @@
+const test = require('node:test'), assert = require('node:assert');
+const G = require('../guide.js'), S = require('../save.js'), U = require('../upgrades.js');
+const fresh = () => S.hydrate({ points: 0, lv: {} });
+
+test('tutorial avanza solo con l\'evento giusto, in ordine', () => {
+  let s = fresh();
+  assert.equal(G.tutStep(s), 'move');
+  assert.equal(G.tutEvent(s, 'rotate').tut, 0); // evento fuori ordine: ignorato
+  for (const e of ['move', 'rotate', 'drop', 'line']) s = G.tutEvent(s, e);
+  assert.equal(G.tutStep(s), null);
+});
+test('tutSkip chiude il tutorial', () => assert.equal(G.tutStep(G.tutSkip(fresh())), null));
+test('mascotte: arriva alla prima sconfitta o dopo N pezzi, una volta sola', () => {
+  const s = fresh();
+  assert.equal(G.mascotAppears(s, 'overflow'), true);
+  assert.equal(G.mascotAppears(s, 'piece'), false);
+  assert.equal(G.mascotAppears({ ...s, pieces: G.PIECES_FOR_MASCOT }, 'piece'), true);
+  assert.equal(G.mascotAppears(G.mascotStart(s), 'overflow'), false);
+});
+test('copione della mascotte: hi → shop → (compri il bot) → bot → libera', () => {
+  let s = G.mascotStart(fresh());
+  let m = G.message(s, []); assert.deepEqual([m.id, m.ok], ['hi', true]);
+  s = G.ack(s, m); m = G.message(s, []); assert.deepEqual([m.id, m.ok], ['shop', false]);
+  assert.equal(G.sync(s).mascot, 2); // senza bot resta qui
+  s = G.sync({ ...s, lv: { botUnlock: 1 } }); m = G.message(s, []); assert.equal(m.id, 'bot');
+  s = G.ack(s, m); assert.equal(G.message(s, []), null);
+});
+test('messaggi una tantum: compaiono quando l\'upgrade si scopre e non si ripetono', () => {
+  let s = { ...fresh(), mascot: 4 };
+  const m = G.message(s, ['skillBomb']); assert.equal(m.id, 'skills');
+  s = G.ack(s, m); assert.equal(G.message(s, ['skillBomb']), null);
+});
+test('un salvataggio con il bot salta tutorial e mascotte', () => {
+  const s = G.normalize({ ...fresh(), lv: { botUnlock: 1 } });
+  assert.equal(G.tutStep(s), null); assert.ok(s.mascot >= 4);
+});
+test('negozio: all\'inizio solo il bot e un "???"; poi si scopre piano piano', () => {
+  let v = U.shopView(fresh());
+  assert.deepEqual(v.visible, ['botUnlock']);
+  assert.equal(v.teaser, 'blockValue'); // gli upgrade del bot non vengono nemmeno sospettati
+  v = U.shopView({ ...fresh(), earned: 100 });
+  assert.ok(v.visible.includes('blockValue') && !v.visible.includes('lineMult'));
+  v = U.shopView({ ...fresh(), earned: 100, lv: { botUnlock: 1 } });
+  assert.ok(v.visible.includes('botSpeed') && v.visible.includes('botIntel'));
+  assert.ok(!v.visible.includes('skillBomb'));
+});
+test('un upgrade posseduto resta visibile anche se i punti totali sono bassi (salvataggio importato)', () => {
+  assert.ok(U.shopView({ ...fresh(), earned: 0, lv: { botUnlock: 1, skillTurbo: 1 } }).visible.includes('skillTurbo'));
+});

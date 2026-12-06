@@ -1,5 +1,14 @@
 (function () {
-  const newState = () => ({ points: 0, lv: {}, lang: null, muted: false });
+  const newState = () => ({
+    points: 0, earned: 0, lines: 0, pieces: 0, lv: {}, lang: null, muted: false,
+    tut: 0, mascot: 0, flags: {},
+    settings: { volume: 1, effects: true, ghost: true },
+  });
+  // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
+  const hydrate = (s) => {
+    const d = newState();
+    return { ...d, ...s, lv: { ...s.lv }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
+  };
   const serialize = (s) => JSON.stringify({ version: 1, state: s });
 
   function deserialize(text) {
@@ -13,7 +22,7 @@
     return { ok: true, state: s };
   }
 
-  const api = { newState, serialize, deserialize };
+  const api = { newState, hydrate, serialize, deserialize };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();
