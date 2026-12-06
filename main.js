@@ -215,30 +215,55 @@
     g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + b + 1, y0 + b + 1, Math.max(1, (x1 - x0 - 2 * b) * 0.4), 2);
   }
 
-  // Sfondo della pagina iniziale: blocchi che cadono piano.
+  // Sfondo della pagina iniziale: tetramini veri che cadono e ruotano piano.
   const hb = $('homebg'), hctx = hb.getContext('2d');
-  const bits = Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.1, s: 18 + Math.random() * 30, c: COLORS[1 + Math.floor(Math.random() * 7)] }));
+  const newBit = (top) => ({ type: T.TYPES[Math.floor(Math.random() * 7)], rot: Math.floor(Math.random() * 4), x: Math.random(), y: top ? -0.12 : Math.random(), v: 0.04 + Math.random() * 0.08, s: 20 + Math.random() * 18, t: Math.random() * 3 });
+  const bits = Array.from({ length: 14 }, () => newBit(false));
   function drawHome(dt) {
     if (hb.width !== innerWidth || hb.height !== innerHeight) { hb.width = innerWidth; hb.height = innerHeight; }
     hctx.clearRect(0, 0, hb.width, hb.height);
-    for (const b of bits) {
-      b.y += b.v * dt; if (b.y > 1.1) { b.y = -0.1; b.x = Math.random(); }
-      block3d(hctx, b.x * hb.width, b.y * hb.height, b.s, b.c);
+    bits.forEach((b, i) => {
+      b.y += b.v * dt; b.t -= dt;
+      if (b.t <= 0) { b.rot = (b.rot + 1) % 4; b.t = 1.5 + Math.random() * 2.5; }
+      if (b.y * hb.height - 4 * b.s > hb.height) { bits[i] = newBit(true); return; }
+      const col = COLORS[T.TYPES.indexOf(b.type) + 1], px = Math.round(b.x * (hb.width - 4 * b.s)), py = Math.round(b.y * hb.height);
+      for (const [dx, dy] of T.PIECES[b.type][b.rot]) block3d(hctx, px + dx * b.s, py + dy * b.s, b.s, col);
+    });
+  }
+
+  // La mascotte è un tetramino T con la faccia (disegnato col blocco 3D del gioco).
+  const mcv = $('mascotCv'), mctx = mcv.getContext('2d');
+  function drawMascot(now) {
+    const q = 34; mctx.clearRect(0, 0, mcv.width, mcv.height);
+    for (const [x, y] of [[0, 0], [1, 0], [2, 0], [1, 1]]) block3d(mctx, x * q, y * q, q, COLORS[3]);
+    const blink = (now / 1000) % 4 > 3.85 ? 0.12 : 1;
+    for (const cx of [q * 0.5, q * 2.5]) {
+      mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.ellipse(cx, q * 0.5, 6, 7 * blink, 0, 0, 7); mctx.fill();
+      mctx.fillStyle = '#15162a'; mctx.beginPath(); mctx.ellipse(cx + 1, q * 0.5 + 1, 3, 3.6 * blink, 0, 0, 7); mctx.fill();
     }
+    mctx.strokeStyle = '#15162a'; mctx.lineWidth = 2.6; mctx.lineCap = 'round';
+    mctx.beginPath(); mctx.arc(q * 1.5, q * 0.32, 10, 0.18 * Math.PI, 0.82 * Math.PI); mctx.stroke();
+    mctx.fillStyle = 'rgba(255,138,160,.75)';
+    for (const cx of [q * 1.5 - 13, q * 1.5 + 13]) { mctx.beginPath(); mctx.arc(cx, q * 0.62, 3, 0, 7); mctx.fill(); }
   }
 
   // ---------- UI ----------
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function labelBtn(btn, name, text) { btn.replaceChildren(T.icon(name, 16), ...(text ? [document.createTextNode(' ' + text)] : [])); }
-  function keycap(k) { const e = el('kbd'); if (T.ICON_NAMES.includes(k)) e.append(T.icon(k, 14)); else e.textContent = k; return e; }
-  function keyRow(keys, label) { const r = el('div', 'ctl'); for (const k of keys) r.append(keycap(k)); r.append(el('span', '', label)); return r; }
+  // act = azione del gioco: il tasto disegnato diventa anche un pulsante cliccabile (e si può evidenziare nel tutorial).
+  function keycap(k, act) {
+    const e = el('kbd'); if (T.ICON_NAMES.includes(k)) e.append(T.icon(k, 14)); else e.textContent = k;
+    if (act) { e.dataset.act = act; e.setAttribute('role', 'button'); e.onclick = () => doAction(act); }
+    return e;
+  }
+  function keyRow(keys, label, acts) { const r = el('div', 'ctl'); keys.forEach((k, i) => r.append(keycap(k, acts && acts[i]))); r.append(el('span', '', label)); return r; }
 
   function buildControls() {
     const box = $('ctlList'); box.replaceChildren(
-      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move')),
-      keyRow(['arrow-up', 'X'], tr('ctl_rotate')),
-      keyRow(['arrow-down'], tr('ctl_soft')),
-      keyRow(['Space'], tr('ctl_hard')),
+      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move'), ['left', 'right']),
+      keyRow(['arrow-up', 'X'], tr('ctl_rotate'), ['rotate', 'rotate']),
+      keyRow(['arrow-down'], tr('ctl_soft'), ['soft']),
+      keyRow(['Space'], tr('ctl_hard'), ['hard']),
     );
     for (const id of Object.keys(SKILLS)) if (lv(id)) box.append(keyRow([SKILLS[id].key.toUpperCase()], tr('up_' + id)));
   }
@@ -282,17 +307,25 @@
       b.onclick = () => useSkill(id); box.append(b);
     }
   }
+  // Passi che bloccano il gioco finché il giocatore non fa proprio l'azione richiesta.
+  const TUT_KEYS = { move: ['left', 'right'], rotate: ['rotate'], drop: ['hard'] };
+  const gated = () => { const st = G.tutStep(S); return st && TUT_KEYS[st] ? st : null; };
+  function nudge() { const h = $('hint'); h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); }
   function renderHint() {
-    const step = G.tutStep(S), h = $('hint');
+    const step = G.tutStep(S), h = $('hint'), gate = !paused() && gated();
     h.hidden = !step || paused();
+    $('dim').hidden = !gate; $('stage').classList.toggle('lit', !!gate);
+    document.querySelectorAll('.focus').forEach((e) => e.classList.remove('focus'));
+    if (gate) {
+      for (const a of TUT_KEYS[step]) document.querySelectorAll('[data-act="' + a + '"]').forEach((e) => e.classList.add('focus'));
+      const f = document.querySelector('.focus'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+    }
     if (h.hidden) return;
-    $('hintText').textContent = tr('tut_' + step);
+    $('hintText').textContent = '(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step);
     const keys = { move: ['arrow-left', 'arrow-right'], rotate: ['arrow-up'], drop: ['Space'], line: [] }[step];
-    $('hintKeys').replaceChildren(...keys.map(keycap));
+    $('hintKeys').replaceChildren(...keys.map((k) => keycap(k)));
   }
   let curMsg = null, curKey = null;
-  const MASCOT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" class="blocky" viewBox="0 0 64 64" width="72" height="72"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe8f5"/><stop offset="1" stop-color="#2fa9bd"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="12" fill="#1c7f90"/><rect x="4" y="4" width="56" height="52" rx="12" fill="url(#mg)"/><rect x="10" y="9" width="30" height="5" rx="2.5" fill="#fff" opacity=".4"/><g class="eye"><ellipse cx="22" cy="30" rx="6" ry="7" fill="#fff"/><circle cx="23" cy="31" r="3.2" fill="#15162a"/></g><g class="eye"><ellipse cx="42" cy="30" rx="6" ry="7" fill="#fff"/><circle cx="43" cy="31" r="3.2" fill="#15162a"/></g><path d="M22 44 Q32 53 42 44" stroke="#15162a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="14" cy="42" r="3.5" fill="#ff8aa0" opacity=".6"/><circle cx="50" cy="42" r="3.5" fill="#ff8aa0" opacity=".6"/></svg>';
-  $('mascotArt').append(document.importNode(new DOMParser().parseFromString(MASCOT_SVG, 'image/svg+xml').documentElement, true));
   function renderMascot() {
     const msg = G.message(S, T.shopView(S).visible);
     const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang : '';
@@ -309,7 +342,7 @@
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
     $('ptsLabel').textContent = tr('points'); $('linesLabel').textContent = tr('lines'); $('nextLabel').textContent = tr('next');
     $('shopTitle').textContent = tr('shop'); $('ctlTitle').textContent = tr('ctl_title');
-    $('hintSkip').textContent = tr('skip');
+    $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
     labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
     labelBtn($('homeBtn'), 'home', ''); $('homeBtn').title = tr('home');
@@ -353,6 +386,7 @@
   $('gear').onclick = $('homeSettings').onclick = openSettings;
   $('setBack').onclick = closeSettings;
   $('hintSkip').onclick = () => { S = G.tutSkip(S); renderHint(); save(); };
+  $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
   $('setVol').oninput = (e) => { S.settings.volume = +e.target.value; };
@@ -389,26 +423,38 @@
   };
 
   // ---------- input (fase manuale) ----------
+  // Un'azione vale sia da tastiera che cliccando il tasto nel pannello comandi.
+  // Durante i passi bloccanti del tutorial passa solo l'azione richiesta: le altre fanno "tremare" il suggerimento.
+  function doAction(a) {
+    if (paused() || botOn()) return false;
+    const step = gated();
+    if (step && !TUT_KEYS[step].includes(a)) { nudge(); return false; }
+    const mv = (dx) => { const q = { ...piece, x: piece.x + dx }; if (!T.collides(board, q)) { piece = q; sfx('move'); evt('move'); } };
+    if (a === 'left') mv(-1);
+    else if (a === 'right') mv(1);
+    else if (a === 'rotate') { piece = T.rotate(board, piece, 1); sfx('rotate'); evt('rotate'); }
+    else if (a === 'soft') { const q = { ...piece, y: piece.y + 1 }; if (!T.collides(board, q)) piece = q; }
+    else if (a === 'hard') { evt('drop'); placeAndNext(); }
+    return true;
+  }
+  const KEYMAP = { arrowleft: 'left', arrowright: 'right', arrowup: 'rotate', x: 'rotate', arrowdown: 'soft', ' ': 'hard' };
   document.addEventListener('keydown', (e) => {
     if (paused()) return;
     const k = e.key.toLowerCase();
-    for (const [id, s] of Object.entries(SKILLS)) if (k === s.key) useSkill(id);
-    if (botOn()) return;
-    const mv = (dx) => { const q = { ...piece, x: piece.x + dx }; if (!T.collides(board, q)) { piece = q; sfx('move'); evt('move'); } };
-    if (k === 'arrowleft') mv(-1);
-    else if (k === 'arrowright') mv(1);
-    else if (k === 'arrowup' || k === 'x') { piece = T.rotate(board, piece, 1); sfx('rotate'); evt('rotate'); }
-    else if (k === 'arrowdown') { const q = { ...piece, y: piece.y + 1 }; if (!T.collides(board, q)) piece = q; }
-    else if (k === ' ') { evt('drop'); placeAndNext(); }
-    else return;
-    e.preventDefault();
+    if (k === 'escape' && G.tutStep(S)) { S = G.tutSkip(S); renderHint(); save(); return; }
+    if (gated()) { if (KEYMAP[k] || k.length === 1) e.preventDefault(); } // niente abilità né altro durante il tutorial
+    else for (const [id, s] of Object.entries(SKILLS)) if (k === s.key) useSkill(id);
+    if (KEYMAP[k] && doAction(KEYMAP[k])) e.preventDefault();
+    else if (KEYMAP[k]) e.preventDefault();
   });
+  $('dim').onclick = nudge;
 
   // ---------- loop ----------
   let last = performance.now(), saveT = 0, uiT = 0;
   function frame(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
     if (homeOpen) drawHome(dt);
+    if (!$('mascot').hidden) drawMascot(now);
     if (paused()) { draw(); requestAnimationFrame(frame); return; }
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
@@ -423,7 +469,7 @@
         while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
       }
       botAcc = Math.min(botAcc, 5); // niente accumulo infinito se il computer non regge
-    } else {
+    } else if (!gated()) { // nei passi bloccanti del tutorial il pezzo resta fermo
       fall += dt;
       if (fall >= 0.9) {
         fall = 0; const q = { ...piece, y: piece.y + 1 };

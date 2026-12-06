@@ -68,13 +68,20 @@
   /* mascotte */
   #mascot { position:fixed; left:16px; bottom:16px; z-index:20; display:flex; align-items:flex-end; gap:10px; max-width:min(440px, calc(100vw - 32px)); animation: rise .5s cubic-bezier(.3,1.5,.5,1); }
   @keyframes rise { from { transform: translateY(120px); opacity:0; } }
-  #mascot svg.blocky { flex:none; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  #mascot canvas { flex:none; width:102px; height:68px; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
   @keyframes bob { 50% { transform: translateY(-6px); } }
   #bubble { position:relative; background:#fff; color:#15162a; border-radius:12px; padding:10px 12px; font-size:14px; box-shadow:0 6px 18px rgba(0,0,0,.45); }
   #bubble::before { content:''; position:absolute; left:-8px; bottom:16px; border:8px solid transparent; border-left:0; border-right-color:#fff; }
   #bubble button { margin-top:8px; background:#15162a; color:#fff; border-color:#15162a; }
-  .eye { animation: blink 4s infinite; transform-origin: center; transform-box: fill-box; }
-  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  /* tutorial interattivo: oscura tutto tranne ciò che va usato */
+  #dim { position:fixed; inset:0; z-index:25; background:rgba(5,6,14,.74); }
+  .focus { position:relative; z-index:26; box-shadow:0 0 0 3px var(--acc), 0 0 18px var(--acc); animation: ring 1s infinite; }
+  @keyframes ring { 50% { box-shadow:0 0 0 6px rgba(255,210,63,.45), 0 0 26px var(--acc); } }
+  #stage.lit { z-index:26; }
+  kbd[data-act] { cursor:pointer; user-select:none; } kbd[data-act]:hover { filter:brightness(1.25); } kbd[data-act]:active { transform: translateY(2px); }
+  #hint { position:relative; z-index:27; }
+  #hint.nudge { animation: nudge .35s; }
+  @keyframes nudge { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 
   /* overlay: pagina iniziale e impostazioni */
   .overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(8,9,18,.92); }
@@ -115,7 +122,8 @@
   </aside>
 </main>
 
-<div id="mascot" hidden><div id="mascotArt"></div><div id="bubble"><div id="bubbleText"></div><button id="bubbleOk"></button></div></div>
+<div id="dim" hidden></div>
+<div id="mascot" hidden><canvas id="mascotCv" width="102" height="68"></canvas><div id="bubble"><div id="bubbleText"></div><button id="bubbleOk"></button></div></div>
 
 <div id="home" class="overlay">
   <canvas id="homebg"></canvas>
@@ -137,6 +145,7 @@
     <div class="row"><label for="setVol" id="setVolL"></label><input type="range" id="setVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="setFx" id="setFxL"></label><input type="checkbox" id="setFx"></div>
     <div class="row"><label for="setGhost" id="setGhostL"></label><input type="checkbox" id="setGhost"></div>
+    <div class="row"><button id="tutReplay"></button></div>
     <div class="row"><button id="export"></button><button id="import"></button></div>
     <div class="row"><button id="reset" class="danger"></button><button id="setBack" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
     <input type="file" id="file" accept=".json,application/json" hidden>
