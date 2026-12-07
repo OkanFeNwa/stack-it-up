@@ -226,9 +226,9 @@
   /* upgrade: cassetto ancorato al bordo sinistro, richiudibile */
   main { justify-content:center; }
   #side { position:fixed; left:0; top:59px; bottom:0; width:min(340px, 88vw); max-width:none; z-index:24; display:flex; flex-direction:column; justify-content:flex-end; gap:0; pointer-events:none; }
-  #side #shop { pointer-events:auto; margin:12px 12px 0; max-height:100%; overflow-y:auto; flex:0 1 auto; transition:transform .3s cubic-bezier(.3,.9,.3,1), opacity .25s; }
-  #side.collapsed #shop { transform:translateY(24px); opacity:0; visibility:hidden; pointer-events:none; transition:transform .3s, opacity .25s, visibility 0s .3s; }
-  #shopTabs { pointer-events:auto; display:flex; margin:8px 12px 12px; flex:none; border-radius:12px; overflow:hidden; background:var(--panel); border:1px solid var(--line); box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  #side #shop { pointer-events:auto; margin:0; flex:1 1 auto; min-height:0; overflow-y:auto; border-radius:0; border-width:0 1px 0 0; box-shadow:6px 0 24px rgba(0,0,0,.35); background:linear-gradient(180deg, rgba(31,34,64,.97), rgba(20,22,40,.98)); transition:transform .3s cubic-bezier(.3,.9,.3,1), opacity .25s; }
+  #side.collapsed #shop { transform:translateX(-100%); opacity:0; visibility:hidden; pointer-events:none; transition:transform .3s, opacity .25s, visibility 0s .3s; }
+  #shopTabs { pointer-events:auto; display:flex; margin:0; flex:none; border-radius:0; overflow:hidden; background:#181a30; border:0; border-top:1px solid var(--line); border-right:1px solid var(--line); box-shadow:6px 0 24px rgba(0,0,0,.35); }
   #shopTabs button { flex:1; position:relative; border:0; border-radius:0; background:transparent; color:var(--dim); font-weight:700; font-size:13px; padding:15px 4px 13px; transition:color .15s, background .15s; }
   #shopTabs button + button { border-left:1px solid var(--line); }
   #shopTabs button:hover { color:var(--fg); background:rgba(255,255,255,.04); }
