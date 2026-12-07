@@ -30,13 +30,29 @@
   const botOn = () => lv('botUnlock') > 0;
 
   // ---------- suoni (sintetizzati con WebAudio, nessun file) ----------
-  let ac = null; const lastSnd = {};
-  function tone(f, dur, type, vol, slide, delay) {
-    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+  let ac = null, sfxBus = null, musicBus = null; const lastSnd = {};
+  const clamp01 = (x) => Math.min(1, Math.max(0, +x || 0));
+  // Volumi: generale x (musica | effetti). Il silenzio globale azzera entrambi i canali.
+  function applyVolumes() {
+    if (!ac) return;
+    const st = S.settings, master = S.muted ? 0 : clamp01(st.volume);
+    sfxBus.gain.value = master * clamp01(st.sfx); musicBus.gain.value = master * clamp01(st.music);
+  }
+  function ensureAudio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      sfxBus = ac.createGain(); musicBus = ac.createGain();
+      sfxBus.connect(ac.destination); musicBus.connect(ac.destination);
+      applyVolumes(); startMusic();
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  function tone(f, dur, type, vol, slide, delay, bus, at) {
+    const t0 = at !== undefined ? at : ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + dur);
-    g.gain.setValueAtTime(Math.max(0.0002, vol * S.settings.volume), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+    g.gain.setValueAtTime(Math.max(0.0002, vol), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(bus || sfxBus); o.start(t0); o.stop(t0 + dur);
   }
   const SFX = {
     move: [() => tone(200, 0.03, 'square', 0.03), 40], rotate: [() => tone(330, 0.05, 'square', 0.03), 40],
@@ -47,16 +63,36 @@
     skill: [() => tone(500, 0.25, 'sawtooth', 0.05, 500), 100],
   };
   function sfx(name, arg) {
-    if (S.muted || S.settings.volume <= 0) return;
+    if (S.muted || S.settings.volume <= 0 || S.settings.sfx <= 0) return;
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
+      ensureAudio();
       const now = performance.now(), [fn, gap] = SFX[name];
       if (now - (lastSnd[name] || 0) < gap) return; // il bot veloce non deve diventare rumore
       lastSnd[name] = now; fn(arg);
     } catch (e) {}
   }
-  const unlockAudio = () => { if (ac && ac.state === 'suspended') ac.resume(); };
+  // Musica: breve loop originale (arpeggi in La minore + basso), sintetizzato e programmato in anticipo.
+  const CH = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+  const BASS = [110, 87.31, 130.81, 98];
+  const MEL = [[[0, 659.25], [3, 587.33], [4, 523.25]], [[0, 523.25], [4, 440]], [[0, 659.25], [2, 783.99], [4, 659.25]], [[0, 587.33], [4, 493.88], [6, 587.33]]];
+  const ARP = [0, 1, 2, 1, 2, 1, 2, 1], STEP = 0.3;
+  let mStep = 0, mNext = 0, mTimer = null;
+  function startMusic() {
+    if (mTimer) return;
+    mNext = ac.currentTime + 0.1;
+    mTimer = setInterval(() => {
+      try {
+        while (mNext < ac.currentTime + 0.4) {
+          const bar = Math.floor(mStep / 8) % 4, st = mStep % 8;
+          tone(CH[bar][ARP[st]] * (st === 7 ? 2 : 1), 0.28, 'triangle', 0.05, 0, 0, musicBus, mNext);
+          if (st === 0 || st === 4) tone(BASS[bar], 0.55, 'sine', 0.09, 0, 0, musicBus, mNext);
+          for (const [s, f] of MEL[bar]) if (s === st) tone(f, 0.5, 'square', 0.025, 0, 0, musicBus, mNext);
+          mNext += STEP; mStep++;
+        }
+      } catch (e) {}
+    }, 120);
+  }
+  const unlockAudio = () => { try { ensureAudio(); } catch (e) {} };
   addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
 
   // ---------- effetti visivi (unità = celle) ----------
@@ -349,10 +385,11 @@
     labelBtn($('playBtn'), 'play', S.pieces > 0 || S.points > 0 ? tr('continue') : tr('play'));
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
-    $('setVolL').textContent = tr('volume'); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost');
+    $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost');
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
-    $('setSound').checked = !S.muted; $('setVol').value = S.settings.volume; $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
+    $('setSound').checked = !S.muted; $('setVol').value = S.settings.volume; $('setMusic').value = S.settings.music; $('setSfx').value = S.settings.sfx; applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = $('homeLang').value = S.lang;
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
@@ -379,7 +416,7 @@
   }
   function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); }
   function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); }
-  function openSettings() { setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
+  function openSettings() { showTab('general'); setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
   $('homeBtn').onclick = openHome;
@@ -389,8 +426,15 @@
   $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
-  $('setVol').oninput = (e) => { S.settings.volume = +e.target.value; };
-  $('setVol').onchange = () => sfx('buy');
+  $('setVol').oninput = (e) => { S.settings.volume = +e.target.value; applyVolumes(); };
+  $('setMusic').oninput = (e) => { S.settings.music = +e.target.value; applyVolumes(); };
+  $('setSfx').oninput = (e) => { S.settings.sfx = +e.target.value; applyVolumes(); };
+  $('setVol').onchange = $('setSfx').onchange = () => sfx('buy');
+  function showTab(name) {
+    for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === name);
+    for (const p of document.querySelectorAll('.tabpanel')) p.hidden = p.id !== 'tab_' + name;
+  }
+  for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.tab);
   $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
 

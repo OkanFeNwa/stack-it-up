@@ -2,7 +2,7 @@
   const newState = () => ({
     points: 0, earned: 0, lines: 0, pieces: 0, lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
-    settings: { volume: 1, effects: true, ghost: true },
+    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true },
   });
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
   const hydrate = (s) => {
