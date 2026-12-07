@@ -1,7 +1,7 @@
 (function () {
   // Tasti di default: due slot per azione (minuscolo, come e.key.toLowerCase()); null = libero.
   const DEFAULT_KEYS = {
-    left: ['arrowleft', 'a'], right: ['arrowright', 'd'], rotate: ['arrowup', 'x'], soft: ['arrowdown', 's'], hard: [' ', 'enter'],
+    left: ['arrowleft', 'a'], right: ['arrowright', 'd'], rotate: ['arrowup', 'w'], soft: ['arrowdown', 's'], hard: [' ', 'enter'],
     skillBomb: ['b', null], skillGold: ['g', null], skillTurbo: ['t', null],
   };
   const copyKeys = () => JSON.parse(JSON.stringify(DEFAULT_KEYS));
@@ -13,6 +13,9 @@
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
   const hydrate = (s) => {
     const d = newState();
+    // migrazione: vecchio default di "ruota" (Su + X) → nuovo default (Su + W), solo se non personalizzato
+    const k = s.settings && s.settings.keys && s.settings.keys.rotate;
+    if (k && k[0] === 'arrowup' && k[1] === 'x') s = { ...s, settings: { ...s.settings, keys: { ...s.settings.keys, rotate: ['arrowup', 'w'] } } };
     return { ...d, ...s, lv: { ...s.lv }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
   };
   const serialize = (s) => JSON.stringify({ version: 1, state: s });

@@ -104,20 +104,35 @@
       for (let i = 0; i < 6 && fx.parts.length < 150; i++)
         fx.parts.push({ x: Math.random() * board.w, y: y + 0.5, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4 - 1, t: 0.6, c: Math.random() < 0.5 ? '#ffd23f' : '#fff' });
     }
-    if (rows.length && fx.floats.length < 12) fx.floats.push({ x: board.w / 2, y: rows[0], t: 0.9, s: '+' + T.fmt(pts) });
+    if (rows.length && pts && fx.floats.length < 12) fx.floats.push({ x: board.w / 2, y: rows[0], t: 0.9, s: '+' + T.fmt(pts) });
   }
   function shake() { if (!S.settings.effects) return; cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake'); }
   function bump() { if (!S.settings.effects) return; const p = $('points'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 
   // ---------- tutorial e mascotte ----------
-  let tutReset = false; // a fine tutorial il campo si svuota: niente avanzi dei pezzi di prova
-  const evt = (name) => { const s = G.tutEvent(S, name); if (s !== S) { S = s; if (!G.tutStep(S)) tutReset = true; renderHint(); } };
-  function resetField() { board = T.newBoard(board.w, board.h); plan = null; tutReset = false; }
-  function skipTutorial() { S = G.tutSkip(S); if (board) resetField(); renderHint(); save(); }
+  // Il tutorial è un'istanza a parte: gioca su un campo di prova, senza punti, pezzi o mascotte del gioco vero.
+  let lineOn = false; // ultima fase: campo preparato con un solo pezzo da piazzare
+  const evt = (name) => { const s = G.tutEvent(S, name); if (s !== S) { S = s; renderHint(); } };
+  function setupLine() {
+    board = T.newBoard(board.w, board.h);
+    const w = board.w, h = board.h, ids = [3, 6, 2, 5, 4, 1, 7];
+    for (let x = 0; x < w - 4; x++) board.cells[h - 1][x] = ids[x % ids.length];       // riga quasi piena: manca un buco di 4
+    for (let x = 0; x < Math.min(3, w - 4); x++) board.cells[h - 2][x] = ids[(x + 2) % ids.length];
+    piece = { type: 'I', rot: 0, x: Math.floor((w - 4) / 2), y: 0 };
+    queue = ['O', 'T']; plan = null; lineOn = true;
+  }
+  // Fine tutorial (completato o saltato): si parte da zero col gioco vero.
+  function endTutorial() {
+    if (!board) return;
+    board = T.newBoard(board.w, board.h); plan = null; lineOn = false; queue = [];
+    S.pieces = 0; S.time = 0; save(); spawn(); renderHint();
+  }
+  function skipTutorial() { S = G.tutSkip(S); endTutorial(); renderHint(); save(); }
   function startMascot() { S = G.mascotStart(S); save(); curKey = null; renderMascot(); }
 
   // ---------- gioco ----------
   function spawn() {
+    if (G.tutStep(S) === 'line' && !lineOn) { setupLine(); return; }
     while (queue.length < 2) queue.push(rnd());
     const type = queue.shift();
     const wid = Math.max(...T.PIECES[type][0].map((c) => c[0])) + 1;
@@ -133,23 +148,29 @@
     sfx('over'); shake();
     piece = { type: queue.shift() || rnd(), rot: 0, x: Math.floor(board.w / 2) - 1, y: 0 };
     while (queue.length < 2) queue.push(rnd());
-    if (G.mascotAppears(S, 'overflow')) startMascot();
+    if (!G.tutStep(S) && G.mascotAppears(S, 'overflow')) startMascot();
   }
   function reward(lines, rows) {
     if (!lines) return;
+    if (G.tutStep(S)) { burst(rows, 0); sfx('clear', lines); bump(); evt('line'); return; } // nel tutorial non si guadagna nulla
     let pts = T.scoreForClear(S, lines);
     if (gold > 0) pts *= 3;
     S.points += pts; S.earned += pts; S.lines += lines;
     burst(rows, pts); sfx('clear', lines); bump(); evt('line');
   }
   function placeAndNext() {
+    const tutNow = !!G.tutStep(S);
     piece.y = T.dropY(board, piece);
     const r = T.lock(board, piece);
     board = r.board; sfx('lock'); reward(r.cleared, r.rows);
+    if (tutNow) {
+      if (!G.tutStep(S)) { endTutorial(); return; } // riga completata: tutorial finito
+      if (G.tutStep(S) === 'line' && lineOn && !r.cleared) { say('tut_retry'); setupLine(); return; }
+      spawn(); return;
+    }
     if (gold > 0) gold--;
     S.pieces++;
     if (G.mascotAppears(S, 'piece')) startMascot();
-    if (tutReset) resetField();
     spawn();
   }
 
@@ -481,7 +502,7 @@
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
 
   function applyState() {
-    board = null; piece = null; queue = []; plan = null; botAcc = 0; gold = 0; turbo = 0;
+    board = null; piece = null; queue = []; plan = null; lineOn = false; botAcc = 0; gold = 0; turbo = 0;
     for (const k in cd) cd[k] = 0;
     if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
     applySize(); curKey = null; lastKey = null; refreshLive(true);

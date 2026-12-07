@@ -24,3 +24,9 @@ test('tasti di default: 2 slot per azione e nessun tasto in doppio', () => {
   assert.ok(!seen.has('p') && !seen.has('escape'));
   assert.deepEqual(S.hydrate({ points: 0, lv: {} }).settings.keys, S.DEFAULT_KEYS);
 });
+test('migrazione: vecchio default di ruota (Su+X) passa a Su+W, un tasto personalizzato resta', () => {
+  const old = S.hydrate({ points: 0, lv: {}, settings: { keys: { ...S.DEFAULT_KEYS, rotate: ['arrowup', 'x'] } } });
+  assert.deepEqual(old.settings.keys.rotate, ['arrowup', 'w']);
+  const mine = S.hydrate({ points: 0, lv: {}, settings: { keys: { ...S.DEFAULT_KEYS, rotate: ['k', null] } } });
+  assert.deepEqual(mine.settings.keys.rotate, ['k', null]);
+});
