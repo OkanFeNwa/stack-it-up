@@ -22,7 +22,10 @@
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
   let homeOpen = true, setOpen = false;
-  const paused = () => homeOpen || setOpen;
+  const paused = () => homeOpen || setOpen || mascotBlocks();
+  // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
+  let curMsg = null, curKey = null, mascotLeaving = false;
+  const mascotBlocks = () => !!(curMsg && curMsg.ok && !$('mascot').hidden);
 
   const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
@@ -417,17 +420,26 @@
     const acts = { move: ['left', 'right'], rotate: ['rotate'], drop: ['hard'], line: [] }[step];
     $('hintKeys').replaceChildren(...acts.map((act) => keycap(firstKey(act) ? keyName(firstKey(act)) : '?', act)));
   }
-  let curMsg = null, curKey = null;
+  for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.style.setProperty('--a', i * 30 + 'deg'); s.style.setProperty('--d', (90 + (i % 3) * 25) + 'px'); $('sparks').append(s); }
   function renderMascot() {
     const msg = G.message(S, T.shopView(S).visible);
-    const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang : '';
-    if (key === curKey) return; curKey = key; curMsg = msg;
-    const box = $('mascot'); box.hidden = !msg; if (!msg) return;
+    const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang + ':' + homeOpen : '';
+    if (key === curKey) return; curKey = key; curMsg = msg; mascotLeaving = false;
+    const box = $('mascot'); box.hidden = !msg || homeOpen; $('mdim').hidden = box.hidden || !msg.ok;
+    box.classList.remove('leave', 'pop', 'nudge', 'center');
+    if (!msg || homeOpen) return;
+    box.classList.toggle('center', !!msg.ok);
     box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+    if (msg.ok) { box.classList.add('pop'); sfx('skill'); }
     $('bubbleText').textContent = tr('mascot_' + msg.id);
     $('bubbleOk').hidden = !msg.ok; $('bubbleOk').textContent = tr('ok');
+    if (msg.ok) setTimeout(() => { if (!$('mascot').hidden) $('bubbleOk').focus({ preventScroll: true }); }, 700);
   }
-  $('bubbleOk').onclick = () => { S = G.ack(S, curMsg); save(); curKey = null; lastKey = null; refreshLive(true); };
+  $('mdim').onclick = () => { const b = $('mascot'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); $('bubbleOk').focus(); };
+  $('bubbleOk').onclick = () => {
+    if (mascotLeaving) return; mascotLeaving = true; $('mascot').classList.add('leave'); $('mdim').hidden = true;
+    setTimeout(() => { S = G.ack(S, curMsg); save(); curKey = null; lastKey = null; mascotLeaving = false; last = performance.now(); refreshLive(true); }, 300);
+  };
 
   function buildStatic() {
     document.title = tr('title'); document.documentElement.lang = S.lang;
@@ -470,10 +482,10 @@
     for (const l of langs) { const o = el('option', '', l.toUpperCase()); o.value = l; sel.append(o); }
     sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
   }
-  function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); }
-  function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); }
+  function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
+  function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
   function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
-  function closeSettings() { rebind = null; setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
+  function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
   $('gear').onclick = $('homeSettings').onclick = openSettings;
   $('pHome').onclick = () => { closeSettings(); openHome(); };
@@ -493,6 +505,7 @@
   }
   $('setVol').onchange = $('setSfx').onchange = $('setVolN').onchange = $('setSfxN').onchange = () => sfx('buy');
   function showTab(name) {
+    askReset(false);
     if (rebind) { rebind = null; buildControls(); }
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === name);
     for (const p of document.querySelectorAll('.tabpanel')) p.hidden = p.id !== 'tab_' + name;
@@ -507,10 +520,14 @@
     if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
     applySize(); curKey = null; lastKey = null; refreshLive(true);
   }
-  $('reset').onclick = () => {
-    if (!confirm(tr('resetConfirm'))) return;
+  // conferma nella pagina: confirm() non funziona in tutti i contesti (es. pagine incorporate)
+  const askReset = (on) => { $('resetAsk').hidden = !on; $('resetRow').hidden = on; $('resetAskT').textContent = tr('resetConfirm'); $('resetYes').textContent = tr('reset'); $('resetNo').textContent = tr('cancel'); };
+  $('reset').onclick = () => askReset(true);
+  $('resetNo').onclick = () => askReset(false);
+  $('resetYes').onclick = () => {
+    askReset(false);
     S = T.hydrate({ points: 0, lv: {}, lang: S.lang, muted: S.muted, settings: S.settings });
-    save(); applyState();
+    save(); applyState(); closeSettings(); openHome();
   };
   $('export').onclick = () => {
     const a = document.createElement('a');

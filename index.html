@@ -175,6 +175,30 @@
   #ctlFoot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
   #ctlHint { color:var(--dim); font-size:11px; line-height:1.35; }
   #ctlFoot button { flex:none; padding:4px 10px; font-size:12px; }
+  #resetAsk { flex-direction:column; align-items:stretch; gap:10px; } .askBtns { display:flex; gap:8px; justify-content:flex-end; }
+  /* mascotte: quando ha qualcosa da dire prende il centro della scena */
+  #mascot { z-index:36; }
+  #mdim { position:fixed; inset:0; z-index:35; background:rgba(5,6,14,.72); backdrop-filter:blur(2px); animation:fadeIn .3s ease-out; }
+  @keyframes fadeIn { from { opacity:0; } }
+  #mascotBody { position:relative; flex:none; }
+  #mascot.center { left:50%; top:50%; right:auto; bottom:auto; transform:translate(-50%,-50%); animation:mascotIn .9s cubic-bezier(.2,.8,.3,1) both; }
+  #mascot.center #mascotCv { filter:drop-shadow(0 0 18px rgba(176,108,255,.85)) drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  #mascot.center #bubble { animation:bubbleIn .4s .55s ease-out both; }
+  #mascot.center.leave { animation:mascotOut .3s ease-in forwards; }
+  @keyframes mascotIn {
+    0% { transform:translate(-50%,70vh) scale(.2) rotate(-35deg); opacity:0; }
+    50% { transform:translate(-50%,-62%) scale(1.18) rotate(7deg); opacity:1; }
+    72% { transform:translate(-50%,-47%) scale(.94) rotate(-3deg); }
+    100% { transform:translate(-50%,-50%) scale(1) rotate(0); opacity:1; }
+  }
+  @keyframes mascotOut { to { transform:translate(-50%,70vh) scale(.3) rotate(25deg); opacity:0; } }
+  @keyframes bubbleIn { from { opacity:0; transform:scale(.6) translateX(20px); } }
+  #bubbleOk:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  #sparks i { position:absolute; left:51px; top:34px; width:9px; height:9px; margin:-4px; background:#ffd23f; transform:rotate(45deg); opacity:0; border-radius:2px; box-shadow:0 0 8px #ffd23f; }
+  #mascot.pop #sparks i { animation:spark .9s .4s ease-out both; }
+  @keyframes spark { 0% { opacity:1; transform:rotate(var(--a)) translateX(0) scale(1); } 100% { opacity:0; transform:rotate(var(--a)) translateX(var(--d,110px)) scale(.2); } }
+  #mascot.nudge { animation:nudgeM .35s; } @keyframes nudgeM { 25% { margin-left:-8px; } 75% { margin-left:8px; } }
+  @media (prefers-reduced-motion: reduce) { #mascot.center, #mascot.center #bubble, #mdim { animation-duration:.01s; animation-delay:0s; } #mascot.pop #sparks i { animation:none; } }
 </style>
 </head>
 <body>
@@ -201,7 +225,8 @@
 </main>
 
 <div id="dim" hidden></div>
-<div id="mascot" hidden><canvas id="mascotCv" width="102" height="68"></canvas><div id="bubble"><div id="bubbleText"></div><button id="bubbleOk"></button></div></div>
+<div id="mdim" hidden></div>
+<div id="mascot" hidden><div id="mascotBody"><canvas id="mascotCv" width="102" height="68"></canvas><div id="sparks"></div></div><div id="bubble"><div id="bubbleText"></div><button id="bubbleOk"></button></div></div>
 
 <div id="home" class="overlay">
   <canvas id="homebg"></canvas>
@@ -233,7 +258,8 @@
     <section class="tabpanel" id="tab_controls" hidden><div id="controls"><div id="ctlList"></div><div id="ctlFoot"><span id="ctlHint"></span><button id="ctlReset"></button></div></div></section>
     <section class="tabpanel" id="tab_data" hidden>
       <div class="row"><button id="export"></button><button id="import"></button></div>
-      <div class="row"><button id="reset" class="danger"></button></div>
+      <div class="row" id="resetRow"><button id="reset" class="danger"></button></div>
+      <div class="row" id="resetAsk" hidden><span id="resetAskT"></span><span class="askBtns"><button id="resetYes" class="danger"></button><button id="resetNo"></button></span></div>
       <input type="file" id="file" accept=".json,application/json" hidden>
     </section>
     <div class="row foot"><button id="pHome"></button><button id="setBack" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
