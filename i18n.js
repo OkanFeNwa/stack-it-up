@@ -2,7 +2,7 @@
   const STRINGS = {
     en: {
       title: 'Incremental Blocks', subtitle: 'Stack. Automate. Grow.', play: 'Play', continue: 'Continue', settings: 'Settings', back: 'Back',
-      home: 'Main menu', language: 'Language', sound: 'Sound', volume: 'Volume', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Data', music: 'Music', sfxVol: 'Effects', effects: 'Animations & effects', ghost: 'Landing guide',
+      home: 'Main menu', language: 'Language', sound: 'Sound', volume: 'Volume', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Data', music: 'Music', sfxVol: 'Effects', effects: 'Animations & effects', ghost: 'Drop preview',
       export: 'Export save', import: 'Import save', importError: 'Invalid save file. Nothing was changed.', importOk: 'Save imported!',
       reset: 'Reset progress', resetConfirm: 'Delete all progress and start over?',
       points: 'Points', lines: 'Lines', next: 'Next', shop: 'Upgrades', max: 'MAX', level: 'Lv.', locked: 'Keep playing to discover more…',
@@ -23,7 +23,7 @@
     },
     it: {
       title: 'Blocchi Incrementali', subtitle: 'Impila. Automatizza. Cresci.', play: 'Gioca', continue: 'Continua', settings: 'Impostazioni', back: 'Indietro',
-      home: 'Menu principale', language: 'Lingua', sound: 'Suoni', volume: 'Volume', tabGeneral: 'Generale', tabAudio: 'Audio', tabData: 'Dati', music: 'Musica', sfxVol: 'Effetti', effects: 'Animazioni ed effetti', ghost: 'Guida di atterraggio',
+      home: 'Menu principale', language: 'Lingua', sound: 'Suoni', volume: 'Volume', tabGeneral: 'Generale', tabAudio: 'Audio', tabData: 'Dati', music: 'Musica', sfxVol: 'Effetti', effects: 'Animazioni ed effetti', ghost: 'Anteprima di caduta',
       export: 'Esporta salvataggio', import: 'Importa salvataggio', importError: 'File di salvataggio non valido. Non è cambiato nulla.', importOk: 'Salvataggio importato!',
       reset: 'Azzera i progressi', resetConfirm: 'Cancellare tutti i progressi e ricominciare?',
       points: 'Punti', lines: 'Righe', next: 'Prossimo', shop: 'Potenziamenti', max: 'MAX', level: 'Liv.', locked: 'Continua a giocare per scoprire altro…',
@@ -44,7 +44,7 @@
     },
     es: {
       title: 'Bloques Incrementales', subtitle: 'Apila. Automatiza. Crece.', play: 'Jugar', continue: 'Continuar', settings: 'Ajustes', back: 'Atrás',
-      home: 'Menú principal', language: 'Idioma', sound: 'Sonido', volume: 'Volumen', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Datos', music: 'Música', sfxVol: 'Efectos', effects: 'Animaciones y efectos', ghost: 'Guía de aterrizaje',
+      home: 'Menú principal', language: 'Idioma', sound: 'Sonido', volume: 'Volumen', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Datos', music: 'Música', sfxVol: 'Efectos', effects: 'Animaciones y efectos', ghost: 'Vista previa de caída',
       export: 'Exportar partida', import: 'Importar partida', importError: 'Archivo no válido. No se cambió nada.', importOk: '¡Partida importada!',
       reset: 'Borrar progreso', resetConfirm: '¿Borrar todo el progreso y empezar de nuevo?',
       points: 'Puntos', lines: 'Líneas', next: 'Siguiente', shop: 'Mejoras', max: 'MÁX', level: 'Nv.', locked: 'Sigue jugando para descubrir más…',
@@ -65,7 +65,7 @@
     },
     fr: {
       title: 'Blocs Incrémentaux', subtitle: 'Empile. Automatise. Progresse.', play: 'Jouer', continue: 'Continuer', settings: 'Paramètres', back: 'Retour',
-      home: 'Menu principal', language: 'Langue', sound: 'Son', volume: 'Volume', tabGeneral: 'Général', tabAudio: 'Audio', tabData: 'Données', music: 'Musique', sfxVol: 'Effets', effects: 'Animations et effets', ghost: "Guide d'atterrissage",
+      home: 'Menu principal', language: 'Langue', sound: 'Son', volume: 'Volume', tabGeneral: 'Général', tabAudio: 'Audio', tabData: 'Données', music: 'Musique', sfxVol: 'Effets', effects: 'Animations et effets', ghost: 'Aperçu de la chute',
       export: 'Exporter la sauvegarde', import: 'Importer la sauvegarde', importError: "Fichier invalide. Rien n'a été modifié.", importOk: 'Sauvegarde importée !',
       reset: 'Réinitialiser la progression', resetConfirm: 'Effacer toute la progression et recommencer ?',
       points: 'Points', lines: 'Lignes', next: 'Suivant', shop: 'Améliorations', max: 'MAX', level: 'Niv.', locked: 'Continuez à jouer pour en découvrir plus…',
@@ -86,7 +86,7 @@
     },
     de: {
       title: 'Inkrementelle Blöcke', subtitle: 'Stapeln. Automatisieren. Wachsen.', play: 'Spielen', continue: 'Weiter', settings: 'Einstellungen', back: 'Zurück',
-      home: 'Hauptmenü', language: 'Sprache', sound: 'Ton', volume: 'Lautstärke', tabGeneral: 'Allgemein', tabAudio: 'Audio', tabData: 'Daten', music: 'Musik', sfxVol: 'Effekte', effects: 'Animationen & Effekte', ghost: 'Landehilfe',
+      home: 'Hauptmenü', language: 'Sprache', sound: 'Ton', volume: 'Lautstärke', tabGeneral: 'Allgemein', tabAudio: 'Audio', tabData: 'Daten', music: 'Musik', sfxVol: 'Effekte', effects: 'Animationen & Effekte', ghost: 'Fallvorschau',
       export: 'Spielstand exportieren', import: 'Spielstand importieren', importError: 'Ungültige Datei. Nichts wurde geändert.', importOk: 'Spielstand importiert!',
       reset: 'Fortschritt zurücksetzen', resetConfirm: 'Den gesamten Fortschritt löschen und neu beginnen?',
       points: 'Punkte', lines: 'Reihen', next: 'Nächstes', shop: 'Upgrades', max: 'MAX', level: 'St.', locked: 'Spiel weiter, um mehr zu entdecken…',

@@ -389,7 +389,7 @@
     for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost');
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
-    $('setSound').checked = !S.muted; $('setVol').value = S.settings.volume; $('setMusic').value = S.settings.music; $('setSfx').value = S.settings.sfx; applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
+    $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = S.lang;
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
@@ -426,10 +426,16 @@
   $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
-  $('setVol').oninput = (e) => { S.settings.volume = +e.target.value; applyVolumes(); };
-  $('setMusic').oninput = (e) => { S.settings.music = +e.target.value; applyVolumes(); };
-  $('setSfx').oninput = (e) => { S.settings.sfx = +e.target.value; applyVolumes(); };
-  $('setVol').onchange = $('setSfx').onchange = () => sfx('buy');
+  const VOLS = [['setVol', 'volume'], ['setMusic', 'music'], ['setSfx', 'sfx']];
+  for (const [id, k] of VOLS) {
+    const sl = $(id), num = $(id + 'N');
+    sl.oninput = () => { S.settings[k] = +sl.value; num.value = Math.round(S.settings[k] * 100); applyVolumes(); };
+    // casella numerica: accetta solo 0-100; vuoto o non valido si ripristina al valore corrente
+    num.oninput = () => { if (num.value === '') return; const v = Math.min(100, Math.max(0, Math.round(+num.value))); if (Number.isFinite(v)) { S.settings[k] = v / 100; sl.value = v / 100; applyVolumes(); } };
+    num.onchange = num.onblur = () => { num.value = Math.round(clamp01(S.settings[k]) * 100); };
+    num.onkeydown = (e) => e.stopPropagation();
+  }
+  $('setVol').onchange = $('setSfx').onchange = $('setVolN').onchange = $('setSfxN').onchange = () => sfx('buy');
   function showTab(name) {
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === name);
     for (const p of document.querySelectorAll('.tabpanel')) p.hidden = p.id !== 'tab_' + name;
