@@ -97,7 +97,8 @@
   #tabs { display:flex; gap:4px; margin:6px 0 10px; border-bottom:1px solid var(--line); }
   #tabs button { border:0; border-bottom:2px solid transparent; border-radius:6px 6px 0 0; background:none; color:var(--dim); padding:8px 14px; }
   #tabs button.on { color:var(--acc); border-bottom-color:var(--acc); }
-  .tabpanel { min-height:190px; } .tabpanel .row:first-child { border-top:0; }
+  #settings .card { width:min(380px, 92vw); height:min(440px, 92vh); display:flex; flex-direction:column; }
+  .tabpanel { flex:1; overflow-y:auto; } .tabpanel .row:first-child { border-top:0; }
   .row.foot { justify-content:flex-end; margin-top:6px; }
   input[type=range] { accent-color: var(--acc); width:140px; } input[type=checkbox] { accent-color: var(--acc); width:18px; height:18px; }
 </style>
