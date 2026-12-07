@@ -204,6 +204,10 @@
   #mascot:not(.center) #bubble { animation:bubbleIn .35s ease-out; }
   #mascot.quiet #bubble { display:none; }
   #mascot.quiet #mascotBody::after { content:'?'; position:absolute; top:-8px; right:-6px; width:22px; height:22px; border-radius:50%; background:var(--acc); color:#1a1500; font:800 14px/22px system-ui; text-align:center; box-shadow:0 0 0 0 rgba(255,210,63,.6); animation:pulse 1.4s infinite; }
+  /* messaggi del tutorial: accanto al campo, non tra le capsule e la griglia */
+  #hint { position:absolute; left:calc(100% + 18px); top:8px; width:250px; max-width:none; flex-direction:column; align-items:flex-start; gap:10px; padding:12px 14px; }
+  #hint span { flex:none; } #hint button { align-self:flex-end; }
+  @media (max-width: 899px) { #hint { position:fixed; left:12px; right:12px; bottom:12px; top:auto; width:auto; flex-direction:row; flex-wrap:wrap; align-items:center; } #hint span:first-child { flex:1 1 180px; } }
 </style>
 </head>
 <body>
@@ -222,8 +226,9 @@
       <div class="hi"><small id="timeLabel"></small><div class="box"><b id="timer" style="color:var(--fg)">0:00</b></div></div>
       <div class="hi"><small id="nextLabel"></small><div class="box"><canvas id="nx" width="96" height="64"></canvas></div></div>
     </div>
-    <div id="hint" hidden><span id="hintText"></span><span id="hintKeys" style="flex:none"></span><button id="hintSkip"></button></div>
-    <div id="stage"><canvas id="cv"></canvas></div>
+    <div id="stage"><canvas id="cv"></canvas>
+      <div id="hint" hidden><span id="hintText"></span><span id="hintKeys" style="flex:none"></span><button id="hintSkip"></button></div>
+    </div>
     <div id="msg"></div>
     <div id="skills"></div>
   </div>
