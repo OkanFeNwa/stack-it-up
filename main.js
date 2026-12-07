@@ -204,6 +204,10 @@
     const cell = Math.max(16, Math.floor(Math.min(420 / board.w, (innerHeight - 240) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = 'rgba(160,170,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); // griglia leggera
+    for (let x = 1; x < board.w; x++) { ctx.moveTo(x * cell + 0.5, 0); ctx.lineTo(x * cell + 0.5, cv.height); }
+    for (let y = 1; y < board.h; y++) { ctx.moveTo(0, y * cell + 0.5); ctx.lineTo(cv.width, y * cell + 0.5); }
+    ctx.stroke();
     const block = (x, y, id, a) => { ctx.globalAlpha = a; block3d(ctx, x * cell, y * cell, cell, COLORS[id]); ctx.globalAlpha = 1; };
     for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x]) block(x, y, board.cells[y][x], 1);
     const id = T.TYPES.indexOf(piece.type) + 1;
