@@ -1,6 +1,6 @@
 (function () {
   // Logica pura di tutorial e mascotte: nessun DOM, tutto testabile in Node.
-  const TUT = ['move', 'rotate', 'drop', 'line'];
+  const TUT = ['move', 'rotate', 'soft', 'drop', 'line', 'done']; // 'done' = schermata finale con riga completata
   const PIECES_FOR_MASCOT = 25; // la mascotte arriva alla prima sconfitta o dopo questi pezzi
   // Messaggi "una tantum" che la mascotte dice quando qualcosa compare nel negozio.
   const FLAGS = [

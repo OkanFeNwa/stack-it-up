@@ -6,8 +6,9 @@ test('tutorial avanza solo con l\'evento giusto, in ordine', () => {
   let s = fresh();
   assert.equal(G.tutStep(s), 'move');
   assert.equal(G.tutEvent(s, 'rotate').tut, 0); // evento fuori ordine: ignorato
-  for (const e of ['move', 'rotate', 'drop', 'line']) s = G.tutEvent(s, e);
-  assert.equal(G.tutStep(s), null);
+  for (const e of ['move', 'rotate', 'soft', 'drop', 'line']) s = G.tutEvent(s, e);
+  assert.equal(G.tutStep(s), 'done'); // dopo la riga c'è la schermata finale
+  assert.equal(G.tutStep(G.tutSkip(s)), null);
 });
 test('tutSkip chiude il tutorial', () => assert.equal(G.tutStep(G.tutSkip(fresh())), null));
 test('mascotte: arriva alla prima sconfitta o dopo N pezzi, una volta sola', () => {

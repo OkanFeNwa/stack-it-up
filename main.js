@@ -22,7 +22,7 @@
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
   let homeOpen = true, setOpen = false;
-  const paused = () => homeOpen || setOpen || mascotBlocks();
+  const paused = () => homeOpen || setOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
   const mascotBlocks = () => !!(curMsg && curMsg.ok && !$('mascot').hidden);
@@ -167,7 +167,7 @@
     const r = T.lock(board, piece);
     board = r.board; sfx('lock'); reward(r.cleared, r.rows);
     if (tutNow) {
-      if (!G.tutStep(S)) { endTutorial(); return; } // riga completata: tutorial finito
+      if (G.tutStep(S) === 'done') { spawn(); renderHint(); return; } // riga completata: schermata finale, si aspetta il clic
       if (G.tutStep(S) === 'line' && lineOn && !r.cleared) { say('tut_retry'); setupLine(); return; }
       spawn(); return;
     }
@@ -241,6 +241,12 @@
       for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, gy + dy, id, 0.22);
     }
     for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, piece.y + dy, id, 1);
+    if (lineOn && G.tutStep(S) === 'line') { // tutorial: il buco da riempire pulsa
+      const a = 0.55 + 0.35 * Math.sin(performance.now() / 260);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,210,63,' + a + ')'; ctx.fillStyle = 'rgba(255,210,63,' + a * 0.12 + ')';
+      ctx.fillRect((board.w - 4) * cell, (board.h - 1) * cell, 4 * cell, cell);
+      ctx.strokeRect((board.w - 4) * cell + 2, (board.h - 1) * cell + 2, 4 * cell - 4, cell - 4);
+    }
     // effetti
     for (const f of fx.flashes) { ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.max(0, f.t / 0.35) * 0.8; ctx.fillRect(0, f.y * cell, cv.width, cell); }
     for (const p of fx.parts) { ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.t / 0.6); ctx.fillRect(p.x * cell, p.y * cell, 4, 4); }
@@ -400,12 +406,12 @@
     }
   }
   // Passi che bloccano il gioco finché il giocatore non fa proprio l'azione richiesta.
-  const TUT_KEYS = { move: ['left', 'right'], rotate: ['rotate'], drop: ['hard'] };
+  const TUT_KEYS = { move: ['left', 'right'], rotate: ['rotate'], soft: ['soft'], drop: ['hard'] };
   const gated = () => { const st = G.tutStep(S); return st && TUT_KEYS[st] ? st : null; };
   function nudge() { const h = $('hint'); h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); }
   function renderHint() {
     const step = G.tutStep(S), h = $('hint'), gate = !paused() && gated();
-    h.hidden = !step || paused();
+    h.hidden = !step || homeOpen || setOpen || mascotBlocks();
     $('dim').hidden = !gate; $('stage').classList.toggle('lit', !!gate); $('touch').classList.toggle('lit', !!gate);
     document.querySelectorAll('.focus').forEach((e) => e.classList.remove('focus'));
     if (gate) {
@@ -413,8 +419,10 @@
       const f = document.querySelector('.focus'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
     }
     if (h.hidden) return;
+    $('hintSkip').textContent = step === 'done' ? tr('tut_start') : tr('skip'); $('hintSkip').classList.toggle('primary', step === 'done');
+    if (step === 'done') setTimeout(() => { if (!$('hint').hidden) $('hintSkip').focus({ preventScroll: true }); }, 50);
     $('hintText').textContent = '(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step);
-    const acts = { move: ['left', 'right'], rotate: ['rotate'], drop: ['hard'], line: [] }[step];
+    const acts = { move: ['left', 'right'], rotate: ['rotate'], soft: ['soft'], drop: ['hard'], line: ['left', 'right', 'hard'], done: [] }[step];
     $('hintKeys').replaceChildren(...acts.map((act) => keycap(firstKey(act) ? keyName(firstKey(act)) : '?', act)));
   }
   for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.style.setProperty('--a', i * 30 + 'deg'); s.style.setProperty('--d', (90 + (i % 3) * 25) + 'px'); $('sparks').append(s); }
@@ -535,6 +543,7 @@
   function applyState() {
     board = null; piece = null; queue = []; plan = null; lineOn = false; botAcc = 0; gold = 0; turbo = 0;
     for (const k in cd) cd[k] = 0;
+    if (G.tutStep(S) === 'done') S = G.tutSkip(S);
     if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
     applySize(); curKey = null; lastKey = null; refreshLive(true);
   }
@@ -575,7 +584,7 @@
     if (a === 'left') mv(-1);
     else if (a === 'right') mv(1);
     else if (a === 'rotate') { piece = T.rotate(board, piece, 1); sfx('rotate'); evt('rotate'); }
-    else if (a === 'soft') { const q = { ...piece, y: piece.y + 1 }; if (!T.collides(board, q)) piece = q; }
+    else if (a === 'soft') { const q = { ...piece, y: piece.y + 1 }; if (!T.collides(board, q)) { piece = q; evt('soft'); } }
     else if (a === 'hard') { evt('drop'); placeAndNext(); }
     return true;
   }
@@ -627,7 +636,7 @@
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
     if (homeOpen) drawHome(dt);
     if (!$('mascot').hidden) drawMascot(now);
-    if (paused()) { draw(); requestAnimationFrame(frame); return; }
+    if (paused()) { stepFx(dt); draw(); requestAnimationFrame(frame); return; } // gli effetti finiscono anche in pausa
     S.time = (S.time || 0) + dt;
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
