@@ -19,7 +19,7 @@ test('mascotte: arriva alla prima sconfitta o dopo N pezzi, una volta sola', () 
 });
 test('copione della mascotte: hi → shop → (compri il bot) → bot → libera', () => {
   let s = G.mascotStart(fresh());
-  let m = G.message(s, []); assert.deepEqual([m.id, m.ok], ['hi', true]);
+  let m = G.message(s, []); assert.deepEqual([m.id, m.ok, m.pages], ['hi', true, 3]);
   s = G.ack(s, m); m = G.message(s, []); assert.deepEqual([m.id, m.ok], ['shop', false]);
   assert.equal(G.sync(s).mascot, 2); // senza bot resta qui
   s = G.sync({ ...s, lv: { botUnlock: 1 } }); m = G.message(s, []); assert.equal(m.id, 'bot');

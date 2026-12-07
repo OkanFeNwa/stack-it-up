@@ -18,7 +18,7 @@
 
   // Fasi: 1 saluto (OK) → 2 "compra il bot" (si sblocca da solo) → 3 "il bot gioca" (OK) → 4 libera.
   function message(S, visibleIds) {
-    if (S.mascot === 1) return { id: 'hi', ok: true };
+    if (S.mascot === 1) return { id: 'hi', ok: true, pages: 3 };
     if (S.mascot === 2) return { id: 'shop', ok: false };
     if (S.mascot === 3) return { id: 'bot', ok: true };
     if (S.mascot >= 4) {

@@ -421,22 +421,43 @@
     $('hintKeys').replaceChildren(...acts.map((act) => keycap(firstKey(act) ? keyName(firstKey(act)) : '?', act)));
   }
   for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.style.setProperty('--a', i * 30 + 'deg'); s.style.setProperty('--d', (90 + (i % 3) * 25) + 'px'); $('sparks').append(s); }
+  // testo del fumetto: il saluto ha più pagine; il messaggio sul bot cambia in base ai punti
+  let mascotPage = 0, bubbleTimer = null;
+  const botCost = () => T.cost('botUnlock', 0);
+  const canBuyBot = () => S.points >= botCost();
+  function mascotText(msg) {
+    if (msg.id === 'hi') return tr(mascotPage === 0 ? 'mascot_hi' : 'mascot_hi' + (mascotPage + 1));
+    if (msg.id === 'shop') return canBuyBot() ? tr('mascot_shop_buy')
+      : tr('mascot_shop_wait').replace('{cost}', T.fmt(botCost())).replace('{n}', T.fmt(Math.max(1, Math.ceil(botCost() - S.points))));
+    return tr('mascot_' + msg.id);
+  }
+  function setBubble() {
+    if (!curMsg) return;
+    $('bubbleText').textContent = mascotText(curMsg);
+    $('bubbleOk').textContent = curMsg.pages && mascotPage < curMsg.pages - 1 ? tr('next') : tr('ok');
+  }
+  function showBubble(sec) { // il messaggio sul bot resta qualche secondo, poi si nasconde
+    const box = $('mascot'); box.classList.remove('quiet'); clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => box.classList.add('quiet'), sec * 1000);
+  }
   function renderMascot() {
     const msg = G.message(S, T.shopView(S).visible);
-    const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang + ':' + homeOpen : '';
-    if (key === curKey) return; curKey = key; curMsg = msg; mascotLeaving = false;
+    const key = msg ? (msg.flag || msg.id) + ':' + S.mascot + ':' + S.lang + ':' + homeOpen + ':' + (msg.id === 'shop' ? canBuyBot() : '') : '';
+    if (key === curKey) return; curKey = key; curMsg = msg; mascotLeaving = false; mascotPage = 0; clearTimeout(bubbleTimer);
     const box = $('mascot'); box.hidden = !msg || homeOpen; $('mdim').hidden = box.hidden || !msg.ok;
-    box.classList.remove('leave', 'pop', 'nudge', 'center');
+    box.classList.remove('leave', 'pop', 'nudge', 'center', 'quiet');
     if (!msg || homeOpen) return;
     box.classList.toggle('center', !!msg.ok);
     box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     if (msg.ok) { box.classList.add('pop'); sfx('skill'); }
-    $('bubbleText').textContent = tr('mascot_' + msg.id);
-    $('bubbleOk').hidden = !msg.ok; $('bubbleOk').textContent = tr('ok');
+    $('bubbleOk').hidden = !msg.ok; setBubble();
+    if (msg.id === 'shop') showBubble(9);
     if (msg.ok) setTimeout(() => { if (!$('mascot').hidden) $('bubbleOk').focus({ preventScroll: true }); }, 700);
   }
+  $('mascotBody').onclick = () => { if (curMsg && curMsg.id === 'shop') { setBubble(); showBubble(9); } };
   $('mdim').onclick = () => { const b = $('mascot'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); $('bubbleOk').focus(); };
   $('bubbleOk').onclick = () => {
+    if (curMsg && curMsg.pages && mascotPage < curMsg.pages - 1) { mascotPage++; setBubble(); $('bubbleText').style.animation = 'none'; void $('bubbleText').offsetWidth; $('bubbleText').style.animation = 'fadeIn .3s'; return; } // pagina successiva
     if (mascotLeaving) return; mascotLeaving = true; $('mascot').classList.add('leave'); $('mdim').hidden = true;
     setTimeout(() => { S = G.ack(S, curMsg); save(); curKey = null; lastKey = null; mascotLeaving = false; last = performance.now(); refreshLive(true); }, 300);
   };
@@ -467,7 +488,7 @@
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
     const v = T.shopView(S), key = v.visible.join() + '|' + v.teaser + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
-    renderMascot();
+    renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
     for (const id of Object.keys(SKILLS)) {
