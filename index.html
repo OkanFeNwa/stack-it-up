@@ -208,6 +208,24 @@
   #hint { position:absolute; left:calc(100% + 18px); top:8px; width:250px; max-width:none; flex-direction:column; align-items:flex-start; gap:10px; padding:12px 14px; }
   #hint span { flex:none; } #hint button { align-self:flex-end; }
   @media (max-width: 899px) { #hint { position:fixed; left:12px; right:12px; bottom:12px; top:auto; width:auto; flex-direction:row; flex-wrap:wrap; align-items:center; } #hint span:first-child { flex:1 1 180px; } }
+  /* mobile: pulsanti a schermo, layout in colonna */
+  #touch { display:none; position:fixed; left:0; right:0; bottom:0; z-index:22; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(14,15,26,0), rgba(14,15,26,.92) 30%); touch-action:manipulation; }
+  #touch button { flex:1; height:56px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:14px; background:linear-gradient(#3a3d63,#2a2d4d); border:1px solid #4a4e7c; border-bottom-width:4px; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  #touch button:active { transform:translateY(2px); border-bottom-width:2px; background:#4a4e7c; }
+  #touch button[data-act=hard] { background:linear-gradient(#ffe27a, var(--acc)); border-color:#b8901a; color:#1a1500; }
+  #touch button svg { width:24px; height:24px; }
+  #touch.lit { z-index:26; }
+  @media (max-width: 899px), (pointer: coarse) {
+    #touch:not([hidden]) { display:flex; }
+    body { padding-bottom:90px; }
+    #mascot:not(.center) { bottom:96px; }
+  }
+  @media (max-width: 899px) {
+    main { display:flex; flex-direction:column; align-items:center; gap:16px; padding:14px 10px 24px; }
+    #left { order:1; } #side { order:2; width:100%; max-width:440px; }
+    #hint { top:66px; bottom:auto; }
+  }
+  @media (max-width: 420px) { .hi .box { width:96px; } #hud { gap:8px; } }
 </style>
 </head>
 <body>
@@ -233,6 +251,14 @@
     <div id="skills"></div>
   </div>
 </main>
+
+<div id="touch" hidden>
+  <button data-act="left" aria-label="←"></button>
+  <button data-act="right" aria-label="→"></button>
+  <button data-act="rotate" aria-label="↻"></button>
+  <button data-act="soft" aria-label="↓"></button>
+  <button data-act="hard" aria-label="⤓"></button>
+</div>
 
 <div id="dim" hidden></div>
 <div id="mdim" hidden></div>

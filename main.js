@@ -225,7 +225,8 @@
   // ---------- rendering ----------
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
-    const cell = Math.max(16, Math.floor(Math.min(420 / board.w, (innerHeight - 240) / board.h)));
+    const touchUi = matchMedia('(max-width: 899px), (pointer: coarse)').matches; // spazio per i pulsanti a schermo
+    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240)) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.strokeStyle = 'rgba(160,170,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); // griglia leggera
@@ -405,7 +406,7 @@
   function renderHint() {
     const step = G.tutStep(S), h = $('hint'), gate = !paused() && gated();
     h.hidden = !step || paused();
-    $('dim').hidden = !gate; $('stage').classList.toggle('lit', !!gate);
+    $('dim').hidden = !gate; $('stage').classList.toggle('lit', !!gate); $('touch').classList.toggle('lit', !!gate);
     document.querySelectorAll('.focus').forEach((e) => e.classList.remove('focus'));
     if (gate) {
       for (const a of TUT_KEYS[step]) document.querySelectorAll('[data-act="' + a + '"]').forEach((e) => e.classList.add('focus'));
@@ -484,7 +485,7 @@
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
     const v = T.shopView(S), key = v.visible.join() + '|' + v.teaser + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
-    renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
+    syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
     for (const id of Object.keys(SKILLS)) {
@@ -600,6 +601,22 @@
     if (act && !isSkill) { doAction(act); e.preventDefault(); }
   });
   $('dim').onclick = nudge;
+
+  // ---------- comandi touch (pulsanti a schermo, con ripetizione tenendo premuto) ----------
+  const TOUCH_ICONS = { left: 'arrow-left', right: 'arrow-right', rotate: 'rotate-cw', soft: 'arrow-down', hard: 'chevrons-down' };
+  for (const b of $('touch').children) {
+    const act = b.dataset.act; b.replaceChildren(T.icon(TOUCH_ICONS[act], 24));
+    let t1 = null, t2 = null;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); unlockAudio(); doAction(act);
+      if (act === 'rotate' || act === 'hard') return; // questi due non si ripetono
+      t1 = setTimeout(() => { t2 = setInterval(() => doAction(act), 85); }, 260);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  const syncTouch = () => { $('touch').hidden = homeOpen || botOn(); };
 
   // ---------- loop ----------
   let last = performance.now(), saveT = 0, uiT = 0;
