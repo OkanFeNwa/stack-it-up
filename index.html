@@ -41,7 +41,6 @@
   /* tasti */
   kbd { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 7px; border-radius:6px; background:linear-gradient(#3a3d63,#2a2d4d); border:1px solid #4a4e7c; border-bottom-width:3px; color:var(--fg); font:600 12px system-ui; }
   #side { display:flex; flex-direction:column; gap:12px; width:340px; max-width:100%; }
-  #controls { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
   #controls h3 { margin:0 0 6px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; }
   .ctl { display:flex; align-items:center; gap:4px; padding:3px 0; font-size:13px; } .ctl span { margin-left:6px; color:var(--dim); }
 
@@ -104,7 +103,7 @@
   .pct input { width:52px; background:var(--panel2); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; text-align:right; -moz-appearance:textfield; }
   .pct input::-webkit-outer-spin-button, .pct input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
   .pct input:focus { outline:none; border-color:var(--acc); }
-  .row.foot { justify-content:flex-end; margin-top:6px; }
+  .row.foot { justify-content:space-between; margin-top:6px; }
   input[type=range] { accent-color: var(--acc); width:140px; } input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; position:relative; width:42px; height:24px; margin:0; border-radius:12px; background:var(--panel2); border:1px solid var(--line); cursor:pointer; transition:background .2s, border-color .2s; }
   input[type=checkbox]::before { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--dim); transition:transform .2s, background .2s; }
   input[type=checkbox]:checked { background:var(--acc); border-color:var(--acc); }
@@ -135,9 +134,9 @@
     box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(120,90,255,.12), inset 0 1px 0 rgba(255,255,255,.07); }
   canvas#cv { background:linear-gradient(180deg, #0b0c1c, #05060d); border:1px solid #0a0b16; border-radius:8px; box-shadow:inset 0 0 30px rgba(0,0,0,.7); }
   #msg { min-height:20px; }
-  #controls, #shop { background:linear-gradient(180deg, rgba(31,34,64,.75), rgba(24,26,46,.9)); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
-  #controls h3, #shop h2 { display:flex; align-items:center; gap:8px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--fg); margin:0 0 8px; }
-  #controls h3::before, #shop h2::before { content:''; width:4px; height:14px; border-radius:2px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
+  #shop { background:linear-gradient(180deg, rgba(31,34,64,.75), rgba(24,26,46,.9)); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  #shop h2 { display:flex; align-items:center; gap:8px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--fg); margin:0 0 8px; }
+  #shop h2::before { content:''; width:4px; height:14px; border-radius:2px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
   .grp { display:flex; align-items:center; gap:10px; margin:14px 0 6px; color:var(--acc); font-weight:700; }
   .grp::after { content:''; flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent); }
   .up { padding:9px 10px; margin:0 -10px; border-top:0; border-radius:10px; transition:background .15s; }
@@ -153,21 +152,16 @@
   .skill .cd { height:4px; border-radius:2px; box-shadow:0 0 8px var(--acc); }
   .ctl { padding:4px 0; }
   #hint { box-shadow:0 0 24px var(--glow); }
-  #pauseBtn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:10px; border-radius:12px; font-weight:700; letter-spacing:.5px; background:linear-gradient(180deg, var(--panel2), var(--panel)); box-shadow:0 4px 14px rgba(0,0,0,.3); }
-  #pauseBtn small { color:var(--dim); font-weight:600; }
-  #pause { z-index:35; } #pause .card { width:min(380px, 92vw); }
-  #pause .col { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
-  #pause #controls { background:none; border:0; box-shadow:none; padding:16px 0 0; margin-top:16px; border-top:1px solid var(--line); border-radius:0; }
 </style>
 </head>
 <body>
 <header>
   <h1 id="title"></h1>
   <button id="mute"></button>
+  <button id="gear"></button>
 </header>
 <main>
   <aside id="side">
-    <button id="pauseBtn"></button>
     <div id="shop" hidden><h2 id="shopTitle"></h2><div id="ups"></div></div>
   </aside>
   <div id="left">
@@ -197,22 +191,10 @@
   </div>
 </div>
 
-<div id="pause" class="overlay" hidden>
-  <div class="card">
-    <h2 id="pauseTitle"></h2>
-    <div class="col">
-      <button class="primary" id="resumeBtn"></button>
-      <button id="pSettings"></button>
-      <button id="pHome"></button>
-    </div>
-    <div id="controls"><h3 id="ctlTitle"></h3><div id="ctlList"></div></div>
-  </div>
-</div>
-
 <div id="settings" class="overlay" hidden>
   <div class="card">
     <h2 id="setTitle"></h2>
-    <div id="tabs" role="tablist"><button data-tab="general"></button><button data-tab="audio"></button><button data-tab="data"></button></div>
+    <div id="tabs" role="tablist"><button data-tab="general"></button><button data-tab="audio"></button><button data-tab="controls"></button><button data-tab="data"></button></div>
     <section class="tabpanel" id="tab_general">
       <div class="row"><span id="setLangL"></span><select id="lang"></select></div>
       <div class="row"><label for="setFx" id="setFxL"></label><input type="checkbox" id="setFx"></div>
@@ -225,12 +207,13 @@
       <div class="row"><label for="setMusic" id="setMusicL"></label><span class="vol"><input type="range" id="setMusic" min="0" max="1" step="0.05"><span class="pct"><input type="number" id="setMusicN" min="0" max="100" step="1" inputmode="numeric" aria-label="%"><b>%</b></span></span></div>
       <div class="row"><label for="setSfx" id="setSfxL"></label><span class="vol"><input type="range" id="setSfx" min="0" max="1" step="0.05"><span class="pct"><input type="number" id="setSfxN" min="0" max="100" step="1" inputmode="numeric" aria-label="%"><b>%</b></span></span></div>
     </section>
+    <section class="tabpanel" id="tab_controls" hidden><div id="controls"><div id="ctlList"></div></div></section>
     <section class="tabpanel" id="tab_data" hidden>
       <div class="row"><button id="export"></button><button id="import"></button></div>
       <div class="row"><button id="reset" class="danger"></button></div>
       <input type="file" id="file" accept=".json,application/json" hidden>
     </section>
-    <div class="row foot"><button id="setBack" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
+    <div class="row foot"><button id="pHome"></button><button id="setBack" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
   </div>
 </div>
 

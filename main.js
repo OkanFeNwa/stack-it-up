@@ -21,8 +21,8 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
-  let homeOpen = true, setOpen = false, pauseOpen = false;
-  const paused = () => homeOpen || setOpen || pauseOpen;
+  let homeOpen = true, setOpen = false;
+  const paused = () => homeOpen || setOpen;
 
   const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
@@ -381,12 +381,11 @@
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
     $('ptsLabel').textContent = tr('points'); $('linesLabel').textContent = tr('lines'); $('nextLabel').textContent = tr('next');
-    $('shopTitle').textContent = tr('shop'); $('ctlTitle').textContent = tr('ctl_title');
+    $('shopTitle').textContent = tr('shop'); 
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
-    $('pauseBtn').replaceChildren(T.icon('pause', 16), document.createTextNode(' ' + tr('pause') + ' '), el('small', '', '(P)'));
-    $('pauseTitle').textContent = tr('pause'); labelBtn($('resumeBtn'), 'play', tr('resume'));
-    labelBtn($('pSettings'), 'settings', tr('settings')); labelBtn($('pHome'), 'home', tr('home'));
+    labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
+    labelBtn($('pHome'), 'home', tr('home'));
     labelBtn($('playBtn'), 'play', S.pieces > 0 || S.points > 0 ? tr('continue') : tr('play'));
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
@@ -421,17 +420,14 @@
   }
   function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); }
   function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); }
-  function openSettings() { showTab('general'); setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
+  function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
-  function openPause() { pauseOpen = true; $('pause').hidden = false; buildStatic(); renderHint(); }
-  function closePause() { pauseOpen = false; $('pause').hidden = true; renderHint(); last = performance.now(); }
-  $('pauseBtn').onclick = openPause; $('resumeBtn').onclick = closePause;
-  $('pSettings').onclick = $('homeSettings').onclick = openSettings;
-  $('pHome').onclick = () => { closePause(); openHome(); };
+  $('gear').onclick = $('homeSettings').onclick = openSettings;
+  $('pHome').onclick = () => { closeSettings(); openHome(); };
   $('setBack').onclick = closeSettings;
   $('hintSkip').onclick = () => { S = G.tutSkip(S); renderHint(); save(); };
-  $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closePause(); closeHome(); };
+  $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
   const VOLS = [['setVol', 'volume'], ['setMusic', 'music'], ['setSfx', 'sfx']];
@@ -498,9 +494,9 @@
   const KEYMAP = { arrowleft: 'left', arrowright: 'right', arrowup: 'rotate', x: 'rotate', arrowdown: 'soft', ' ': 'hard' };
   document.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'p' || k === 'escape') {
-      if (pauseOpen && !setOpen) { closePause(); e.preventDefault(); return; }
-      if (!paused() && !(k === 'escape' && G.tutStep(S))) { openPause(); e.preventDefault(); return; }
+    if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (setOpen) { closeSettings(); e.preventDefault(); return; }
+      if (!paused() && !(k === 'escape' && G.tutStep(S))) { openSettings(); e.preventDefault(); return; }
     }
     if (paused()) return;
     if (k === 'escape' && G.tutStep(S)) { S = G.tutSkip(S); renderHint(); save(); return; }
