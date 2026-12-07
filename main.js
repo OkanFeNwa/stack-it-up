@@ -366,20 +366,38 @@
   }
   $('ctlReset').onclick = () => { rebind = null; S.settings.keys = JSON.parse(JSON.stringify(T.DEFAULT_KEYS)); save(); buildControls(); renderHint(); buildSkills(); };
 
+  // cassetto degli upgrade: ancorato al bordo, si chiude con la linguetta (stato salvato)
+  const shopIsOpen = () => (S.settings.shopOpen === undefined ? innerWidth >= 1100 : !!S.settings.shopOpen);
+  function paintShopTab() {
+    const open = !$('side').classList.contains('collapsed');
+    $('shopTab').replaceChildren(T.icon(open ? 'arrow-left' : 'arrow-right', 16), el('span', '', tr('shop')));
+    $('shopTab').setAttribute('aria-expanded', open); $('shopTab').title = tr('shop');
+  }
+  function setShopOpen(open, noSave) {
+    $('side').classList.toggle('collapsed', !open); paintShopTab();
+    if (!noSave) { S.settings.shopOpen = open; save(); }
+  }
+  $('shopTab').onclick = () => setShopOpen($('side').classList.contains('collapsed'));
+  let shopInit = false; // al primo giro (caricamento) non forza l'apertura: vale lo stato salvato
   function buildShop() {
     const sh = $('shop'), wasHidden = sh.hidden;
     sh.hidden = !(S.mascot >= 2); // il negozio non esiste finché non arriva la mascotte
-    if (wasHidden && !sh.hidden) { sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); }
+    $('side').hidden = sh.hidden;
+    if (wasHidden && !sh.hidden) { sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter'); if (shopInit) setShopOpen(true, true); }
+    shopInit = true; // alla prima comparsa si apre
     const box = $('ups'); box.replaceChildren();
     const view = T.shopView(S);
     for (const g of T.GROUPS) {
       const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
-      const teaser = T.UPGRADES.find((u) => u.group === g && u.id === view.teaser);
+      const teaser = T.UPGRADES.find((u) => u.group === g && u.id === (view.teaser && view.teaser.id));
       if (!rows.length && !teaser) continue;
       box.append(el('div', 'grp', tr('grp_' + g)));
       for (const u of rows) box.append(upRow(u));
       if (teaser) {
-        const row = el('div', 'up teaser'); row.append(el('div', '', '???'), T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
+        const t = view.teaser, row = el('div', 'up teaser'), bar = el('div', 'bar'), fill = el('i');
+        fill.style.width = Math.min(100, 100 * t.have / t.need) + '%'; bar.append(fill);
+        const info = el('div', '', '???'); info.append(el('small', '', tr('up_' + t.from) + ' ' + t.have + '/' + t.need), bar);
+        row.append(info, T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
       }
     }
   }
@@ -471,7 +489,7 @@
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
     $('ptsLabel').textContent = tr('points'); $('timeLabel').textContent = tr('time'); $('nextLabel').textContent = tr('next');
-    $('shopTitle').textContent = tr('shop'); 
+    $('shopTitle').textContent = tr('shop'); paintShopTab();
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
     labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
@@ -491,11 +509,12 @@
   let lastKey = null;
   function refreshLive(force) {
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
-    const v = T.shopView(S), key = v.visible.join() + '|' + v.teaser + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
+    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.id + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
     syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
+    $('shopTab').classList.toggle('alert', [...$('ups').querySelectorAll('button')].some((b) => !b.disabled)); // pallino: c'è qualcosa da comprare
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;
       b.disabled = cd[id] > 0; b.querySelector('.cd').style.width = (cd[id] / SKILLS[id].cd) * 100 + '%';
@@ -545,7 +564,7 @@
     for (const k in cd) cd[k] = 0;
     if (G.tutStep(S) === 'done') S = G.tutSkip(S);
     if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
-    applySize(); curKey = null; lastKey = null; refreshLive(true);
+    $('side').classList.toggle('collapsed', !shopIsOpen()); applySize(); curKey = null; lastKey = null; refreshLive(true);
   }
   // conferma nella pagina: confirm() non funziona in tutti i contesti (es. pagine incorporate)
   const askReset = (on) => { $('resetAsk').hidden = !on; $('resetRow').hidden = on; $('resetAskT').textContent = tr('resetConfirm'); $('resetYes').textContent = tr('reset'); $('resetNo').textContent = tr('cancel'); };
@@ -663,7 +682,7 @@
     requestAnimationFrame(frame);
   }
 
-  applySize(); buildAll(); refreshLive(true);
+  $('side').classList.toggle('collapsed', !shopIsOpen()); applySize(); buildAll(); refreshLive(true);
   addEventListener('beforeunload', save);
   requestAnimationFrame(frame);
 })();

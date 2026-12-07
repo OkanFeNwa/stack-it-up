@@ -60,6 +60,9 @@
   .up.new { animation: pop .4s ease-out; }
   .up small { color:var(--dim); display:block; }
   .up.teaser { color:var(--dim); font-style:italic; }
+  .up.teaser > div { flex:1; } .up.teaser small { font-style:normal; margin-top:2px; }
+  .up .bar { height:6px; margin-top:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .up .bar i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#ffb020,var(--acc)); transition:width .3s; }
   .up button { min-width:54px; } .up button:active:not(:disabled) { transform: scale(.92); }
   button.pulse:not(:disabled) { animation: pulse 1s infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(255,210,63,.35); } }
@@ -153,11 +156,6 @@
   .ctl { padding:4px 0; }
   #hint { box-shadow:0 0 24px var(--glow); }
   /* schermi larghi: il campo sta esattamente al centro, gli upgrade a sinistra */
-  @media (min-width: 900px) {
-    main { display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); justify-content:stretch; align-items:start; }
-    #side { grid-column:1; grid-row:1; justify-self:end; width:min(340px,100%); }
-    #left { grid-column:2; grid-row:1; }
-  }
   /* HUD: tre caselle identiche, etichetta fuori sopra */
   #hud { gap:14px; align-items:flex-start; }
   .hi { display:flex; flex-direction:column; align-items:center; gap:6px; }
@@ -222,10 +220,19 @@
   }
   @media (max-width: 899px) {
     main { display:flex; flex-direction:column; align-items:center; gap:16px; padding:14px 10px 24px; }
-    #left { order:1; } #side { order:2; width:100%; max-width:440px; }
     #hint { top:66px; bottom:auto; }
   }
   @media (max-width: 420px) { .hi .box { width:96px; } #hud { gap:8px; } }
+  /* upgrade: cassetto ancorato al bordo sinistro, richiudibile */
+  main { justify-content:center; }
+  #side { position:fixed; left:0; top:59px; bottom:0; width:min(340px, 88vw); max-width:none; z-index:24; display:block; pointer-events:none; transition:transform .32s cubic-bezier(.3,.9,.3,1); }
+  #side.collapsed { transform:translateX(-100%); }
+  #side #shop { pointer-events:auto; margin:12px 0 12px 12px; max-height:calc(100% - 24px); overflow-y:auto; }
+  #shopTab { pointer-events:auto; position:absolute; left:calc(100% + 0px); top:16px; width:34px; padding:12px 0; display:flex; flex-direction:column; align-items:center; gap:8px; border-radius:0 12px 12px 0; border-left:0; background:linear-gradient(180deg, var(--panel2), var(--panel)); box-shadow:4px 4px 16px rgba(0,0,0,.35); }
+  #shopTab span { writing-mode:vertical-rl; font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; }
+  #shopTab.alert::after { content:''; position:absolute; top:-4px; right:-4px; width:12px; height:12px; border-radius:50%; background:var(--acc); box-shadow:0 0 10px var(--acc); animation:pulse 1.4s infinite; }
+  #side:not(.collapsed) #shopTab.alert::after { display:none; }
+  @media (max-width: 899px), (pointer: coarse) { #side { bottom:90px; } }
 </style>
 </head>
 <body>
@@ -235,8 +242,9 @@
   <button id="gear"></button>
 </header>
 <main>
-  <aside id="side">
+  <aside id="side" hidden>
     <div id="shop" hidden><h2 id="shopTitle"></h2><div id="ups"></div></div>
+    <button id="shopTab" aria-expanded="true"></button>
   </aside>
   <div id="left">
     <div id="hud">

@@ -27,7 +27,14 @@ test('senza bot il negozio mostra solo il bot, anche con tanti punti', () => {
 });
 test('comprato il bot compaiono gli altri upgrade', () => {
   const v = U.shopView({ points: 0, earned: 1e6, lv: { botUnlock: 1 } });
-  assert.ok(v.visible.includes('botSpeed') && v.visible.includes('blockValue'));
+  assert.deepEqual(v.visible, ['botUnlock', 'botSpeed']);
+});
+test('gli upgrade compaiono uno alla volta, con la soglia del precedente', () => {
+  let v = U.shopView({ lv: { botUnlock: 1, botSpeed: 1 } });
+  assert.deepEqual(v.teaser, { id: 'blockValue', from: 'botSpeed', have: 1, need: 3 });
+  assert.ok(!v.visible.includes('blockValue'));
+  v = U.shopView({ lv: { botUnlock: 1, botSpeed: 3 } });
+  assert.ok(v.visible.includes('blockValue')); assert.equal(v.teaser.id, 'botIntel');
 });
 test('il bot al livello 0 è lento e sbaglia spesso', () => {
   const l = U.botLevel(st(0));

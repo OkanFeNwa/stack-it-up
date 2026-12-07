@@ -40,8 +40,8 @@ test('negozio: prima del bot c\'è solo il bot; poi gli altri si scoprono piano 
   assert.deepEqual(v.visible, ['botUnlock']); assert.equal(v.teaser, null); // niente altro, nemmeno un "???"
   v = U.shopView({ ...fresh(), earned: 0, lv: { botUnlock: 1 } });
   assert.ok(v.visible.includes('botSpeed') && !v.visible.includes('blockValue'));
-  v = U.shopView({ ...fresh(), earned: 100, lv: { botUnlock: 1 } });
-  assert.ok(v.visible.includes('botIntel') && v.visible.includes('blockValue') && !v.visible.includes('lineMult'));
+  v = U.shopView({ ...fresh(), earned: 1e6, lv: { botUnlock: 1 } });
+  assert.ok(!v.visible.includes('blockValue') && v.teaser.id === 'blockValue'); // i punti non bastano: serve la soglia
   assert.ok(!v.visible.includes('skillBomb'));
 });
 test('un upgrade posseduto resta visibile anche se i punti totali sono bassi (salvataggio importato)', () => {

@@ -1,19 +1,20 @@
 (function () {
   // baseCost/growth: costo = baseCost * growth^livello. Valori da regolare giocando.
-  // reveal: punti totali guadagnati (S.earned) a cui l'upgrade compare nel negozio.
+  // Gli upgrade compaiono UNO alla volta, in quest'ordine: ognuno si sblocca quando il precedente
+  // raggiunge `at` livelli (soglia mostrata con una progress bar).
   const UPGRADES = [
-    { id: 'botUnlock', group: 'bot', baseCost: 150, growth: 1, max: 1, reveal: 0 },
-    { id: 'botSpeed', group: 'bot', baseCost: 30, growth: 1.35, max: 40, reveal: 0, needsBot: true },
-    { id: 'botIntel', group: 'bot', baseCost: 40, growth: 1.5, max: 20, reveal: 80, needsBot: true },
-    { id: 'lookahead', group: 'bot', baseCost: 500, growth: 1, max: 1, reveal: 400, needsBot: true },
-    { id: 'blockValue', group: 'score', baseCost: 20, growth: 1.4, max: 100, reveal: 30 },
-    { id: 'lineMult', group: 'score', baseCost: 100, growth: 1.6, max: 50, reveal: 150 },
-    { id: 'boardW', group: 'field', baseCost: 200, growth: 1.9, max: 6, reveal: 250 },
-    { id: 'boardH', group: 'field', baseCost: 200, growth: 1.8, max: 8, reveal: 400 },
-    { id: 'extraPieces', group: 'field', baseCost: 800, growth: 1, max: 1, reveal: 800 },
-    { id: 'skillBomb', group: 'skills', baseCost: 300, growth: 1, max: 1, reveal: 600 },
-    { id: 'skillGold', group: 'skills', baseCost: 600, growth: 1, max: 1, reveal: 1200 },
-    { id: 'skillTurbo', group: 'skills', baseCost: 1000, growth: 1, max: 1, reveal: 2000 },
+    { id: 'botUnlock', group: 'bot', baseCost: 150, growth: 1, max: 1 },
+    { id: 'botSpeed', group: 'bot', baseCost: 30, growth: 1.35, max: 40, at: 1 },
+    { id: 'blockValue', group: 'score', baseCost: 20, growth: 1.4, max: 100, at: 3 },
+    { id: 'botIntel', group: 'bot', baseCost: 40, growth: 1.5, max: 20, at: 3 },
+    { id: 'lineMult', group: 'score', baseCost: 100, growth: 1.6, max: 50, at: 3 },
+    { id: 'lookahead', group: 'bot', baseCost: 500, growth: 1, max: 1, at: 3 },
+    { id: 'boardW', group: 'field', baseCost: 200, growth: 1.9, max: 6, at: 1 },
+    { id: 'skillBomb', group: 'skills', baseCost: 300, growth: 1, max: 1, at: 2 },
+    { id: 'boardH', group: 'field', baseCost: 200, growth: 1.8, max: 8, at: 1 },
+    { id: 'skillGold', group: 'skills', baseCost: 600, growth: 1, max: 1, at: 2 },
+    { id: 'extraPieces', group: 'field', baseCost: 800, growth: 1, max: 1, at: 2 },
+    { id: 'skillTurbo', group: 'skills', baseCost: 1000, growth: 1, max: 1, at: 1 },
   ];
   const GROUPS = ['bot', 'score', 'field', 'skills'];
   const find = (id) => UPGRADES.find((u) => u.id === id);
@@ -29,15 +30,19 @@
     return { ...s, points: s.points - c, lv: { ...s.lv, [id]: l + 1 } };
   }
 
-  // Cosa mostra il negozio: gli upgrade già posseduti o "scoperti" dai punti totali,
-  // più UN solo "???" per il prossimo che si scoprirà. Quelli del bot restano nascosti finché non c'è il bot.
+  // Cosa mostra il negozio: gli upgrade già sbloccati più UN solo "???" per il prossimo, con la
+  // soglia da raggiungere sul precedente: teaser = { id, from, have, need }.
   function shopView(s) {
-    const earned = s.earned || 0, bot = lvl(s, 'botUnlock') > 0;
-    if (!bot) return { visible: ['botUnlock'], teaser: null }; // finché non si compra il bot, il negozio ha solo lui
-    const open = (u) => lvl(s, u.id) > 0 || (earned >= u.reveal && (!u.needsBot || bot));
-    const visible = UPGRADES.filter(open).map((u) => u.id);
-    const next = UPGRADES.filter((u) => !open(u) && (!u.needsBot || bot)).sort((a, b) => a.reveal - b.reveal)[0];
-    return { visible, teaser: next ? next.id : null };
+    if (!lvl(s, 'botUnlock')) return { visible: ['botUnlock'], teaser: null }; // prima del bot, nient'altro
+    const visible = [];
+    let teaser = null;
+    for (let i = 0; i < UPGRADES.length; i++) {
+      const u = UPGRADES[i], prev = UPGRADES[i - 1];
+      const have = prev ? lvl(s, prev.id) : 0;
+      if (!prev || lvl(s, u.id) > 0 || (!teaser && have >= u.at)) visible.push(u.id);
+      else if (!teaser) teaser = { id: u.id, from: prev.id, have, need: u.at };
+    }
+    return { visible, teaser };
   }
 
   // 1 linea = 10; 4 linee = 160 (cresce col quadrato).
