@@ -390,7 +390,7 @@
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; $('setVol').value = S.settings.volume; $('setMusic').value = S.settings.music; $('setSfx').value = S.settings.sfx; applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
-    $('lang').value = $('homeLang').value = S.lang;
+    $('lang').value = S.lang;
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -410,7 +410,7 @@
 
   // ---------- menu: pagina iniziale e impostazioni ----------
   const langs = Object.keys(T.STRINGS);
-  for (const sel of [$('lang'), $('homeLang')]) {
+  for (const sel of [$('lang')]) {
     for (const l of langs) { const o = el('option', '', l.toUpperCase()); o.value = l; sel.append(o); }
     sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
   }
