@@ -15,3 +15,12 @@ test('detectLang', () => {
   assert.equal(I.detectLang('fr-CA'), 'fr'); assert.equal(I.detectLang('ja'), 'en');
   assert.equal(I.t('it', 'nonEsiste'), 'nonEsiste');
 });
+test('tasti di default: 2 slot per azione e nessun tasto in doppio', () => {
+  const seen = new Set();
+  for (const [act, slots] of Object.entries(S.DEFAULT_KEYS)) {
+    assert.equal(slots.length, 2, act);
+    for (const k of slots.filter(Boolean)) { assert.ok(!seen.has(k), 'doppio: ' + k); seen.add(k); }
+  }
+  assert.ok(!seen.has('p') && !seen.has('escape'));
+  assert.deepEqual(S.hydrate({ points: 0, lv: {} }).settings.keys, S.DEFAULT_KEYS);
+});

@@ -4,9 +4,9 @@
   const KEY = 'incremental-blocks-save';
   const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1'];
   const SKILLS = {
-    skillBomb: { key: 'b', cd: 30, icon: 'crosshair' },
-    skillGold: { key: 'g', cd: 60, icon: 'star' },
-    skillTurbo: { key: 't', cd: 45, icon: 'zap' },
+    skillBomb: { cd: 30, icon: 'crosshair' },
+    skillGold: { cd: 60, icon: 'star' },
+    skillTurbo: { cd: 45, icon: 'zap' },
   };
 
   function load() {
@@ -110,7 +110,10 @@
   function bump() { if (!S.settings.effects) return; const p = $('points'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 
   // ---------- tutorial e mascotte ----------
-  const evt = (name) => { const s = G.tutEvent(S, name); if (s !== S) { S = s; renderHint(); } };
+  let tutReset = false; // a fine tutorial il campo si svuota: niente avanzi dei pezzi di prova
+  const evt = (name) => { const s = G.tutEvent(S, name); if (s !== S) { S = s; if (!G.tutStep(S)) tutReset = true; renderHint(); } };
+  function resetField() { board = T.newBoard(board.w, board.h); plan = null; tutReset = false; }
+  function skipTutorial() { S = G.tutSkip(S); if (board) resetField(); renderHint(); save(); }
   function startMascot() { S = G.mascotStart(S); save(); curKey = null; renderMascot(); }
 
   // ---------- gioco ----------
@@ -146,6 +149,7 @@
     if (gold > 0) gold--;
     S.pieces++;
     if (G.mascotAppears(S, 'piece')) startMascot();
+    if (tutReset) resetField();
     spawn();
   }
 
@@ -298,15 +302,42 @@
   }
   function keyRow(keys, label, acts) { const r = el('div', 'ctl'); keys.forEach((k, i) => r.append(keycap(k, acts && acts[i]))); r.append(el('span', '', label)); return r; }
 
-  function buildControls() {
-    const box = $('ctlList'); box.replaceChildren(
-      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move')),
-      keyRow(['arrow-up', 'X'], tr('ctl_rotate')),
-      keyRow(['arrow-down'], tr('ctl_soft')),
-      keyRow(['Space'], tr('ctl_hard')),
-    );
-    for (const id of Object.keys(SKILLS)) if (lv(id)) box.append(keyRow([SKILLS[id].key.toUpperCase()], tr('up_' + id)));
+  // ---- tasti personalizzabili (2 slot per azione) ----
+  const ACTS = ['left', 'right', 'rotate', 'soft', 'hard'];
+  const allActs = () => [...ACTS, ...Object.keys(SKILLS)];
+  const keysOf = (act) => { const k = S.settings.keys && S.settings.keys[act]; return Array.isArray(k) ? [k[0] || null, k[1] || null] : [...T.DEFAULT_KEYS[act]]; };
+  const firstKey = (act) => keysOf(act).find(Boolean) || null;
+  const actionFor = (k) => allActs().find((a) => keysOf(a).includes(k));
+  const ARROWS = { arrowleft: 'arrow-left', arrowright: 'arrow-right', arrowup: 'arrow-up', arrowdown: 'arrow-down' };
+  const keyName = (k) => ARROWS[k] || (k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
+  const IGNORE = ['shift', 'control', 'alt', 'meta', 'capslock', 'tab', 'dead', 'unidentified', 'p', 'escape'];
+  let rebind = null;
+  function setKey(r, k) {
+    const full = {}; for (const a of allActs()) full[a] = keysOf(a);
+    if (k) for (const a of allActs()) full[a] = full[a].map((x) => (x === k ? null : x)); // un tasto = una sola azione
+    full[r.act][r.slot] = k; S.settings.keys = full; save();
   }
+  function buildControls() {
+    const box = $('ctlList'); box.replaceChildren();
+    const LABEL = { left: 'ctl_left', right: 'ctl_right', rotate: 'ctl_rotate', soft: 'ctl_soft', hard: 'ctl_hard' };
+    const acts = [...ACTS.map((a) => [a, tr(LABEL[a])]),
+      ...Object.keys(SKILLS).filter((id) => lv(id)).map((id) => [id, tr('up_' + id)])];
+    for (const [act, label] of acts) {
+      const row = el('div', 'ctl2'), binds = el('div', 'binds');
+      keysOf(act).forEach((k, slot) => {
+        const listening = rebind && rebind.act === act && rebind.slot === slot;
+        const b = el('button', 'kb' + (listening ? ' listen' : k ? '' : ' empty'));
+        if (listening) b.textContent = tr('ctl_press');
+        else if (!k) b.textContent = '—';
+        else if (T.ICON_NAMES.includes(keyName(k))) b.append(T.icon(keyName(k), 14)); else b.textContent = keyName(k);
+        b.onclick = () => { rebind = listening ? null : { act, slot }; buildControls(); };
+        binds.append(b);
+      });
+      row.append(el('span', '', label), binds); box.append(row);
+    }
+    $('ctlHint').textContent = tr('ctl_hint'); $('ctlReset').textContent = tr('ctl_reset');
+  }
+  $('ctlReset').onclick = () => { rebind = null; S.settings.keys = JSON.parse(JSON.stringify(T.DEFAULT_KEYS)); save(); buildControls(); renderHint(); buildSkills(); };
 
   function buildShop() {
     const sh = $('shop'), wasHidden = sh.hidden;
@@ -343,7 +374,7 @@
       if (!lv(id)) continue;
       const b = el('button', 'skill'); b.id = 'sk_' + id; b.title = tr('d_' + id);
       const txt = el('div', '', tr('up_' + id)); txt.append(el('small', '', tr('d_' + id)));
-      b.append(T.icon(SKILLS[id].icon, 20), txt, keycap(SKILLS[id].key.toUpperCase()), el('div', 'cd'));
+      b.append(T.icon(SKILLS[id].icon, 20), txt, ...(firstKey(id) ? [keycap(keyName(firstKey(id)))] : []), el('div', 'cd'));
       b.onclick = () => useSkill(id); box.append(b);
     }
   }
@@ -362,8 +393,8 @@
     }
     if (h.hidden) return;
     $('hintText').textContent = '(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step);
-    const keys = { move: [['arrow-left', 'left'], ['arrow-right', 'right']], rotate: [['arrow-up', 'rotate']], drop: [['Space', 'hard']], line: [] }[step];
-    $('hintKeys').replaceChildren(...keys.map(([k, act]) => keycap(k, act)));
+    const acts = { move: ['left', 'right'], rotate: ['rotate'], drop: ['hard'], line: [] }[step];
+    $('hintKeys').replaceChildren(...acts.map((act) => keycap(firstKey(act) ? keyName(firstKey(act)) : '?', act)));
   }
   let curMsg = null, curKey = null;
   function renderMascot() {
@@ -421,12 +452,12 @@
   function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); }
   function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); }
   function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
-  function closeSettings() { setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
+  function closeSettings() { rebind = null; setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
   $('gear').onclick = $('homeSettings').onclick = openSettings;
   $('pHome').onclick = () => { closeSettings(); openHome(); };
   $('setBack').onclick = closeSettings;
-  $('hintSkip').onclick = () => { S = G.tutSkip(S); renderHint(); save(); };
+  $('hintSkip').onclick = skipTutorial;
   $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
@@ -441,6 +472,7 @@
   }
   $('setVol').onchange = $('setSfx').onchange = $('setVolN').onchange = $('setSfxN').onchange = () => sfx('buy');
   function showTab(name) {
+    if (rebind) { rebind = null; buildControls(); }
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === name);
     for (const p of document.querySelectorAll('.tabpanel')) p.hidden = p.id !== 'tab_' + name;
   }
@@ -491,19 +523,26 @@
     else if (a === 'hard') { evt('drop'); placeAndNext(); }
     return true;
   }
-  const KEYMAP = { arrowleft: 'left', arrowright: 'right', arrowup: 'rotate', x: 'rotate', arrowdown: 'soft', ' ': 'hard' };
   document.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if (rebind) { // in ascolto del nuovo tasto
+      e.preventDefault();
+      if (k === 'escape') rebind = null;
+      else if (k === 'backspace' || k === 'delete') { setKey(rebind, null); rebind = null; }
+      else if (IGNORE.includes(k)) return;
+      else { setKey(rebind, k); rebind = null; }
+      buildControls(); renderHint(); buildSkills(); return;
+    }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
       if (setOpen) { closeSettings(); e.preventDefault(); return; }
       if (!paused() && !(k === 'escape' && G.tutStep(S))) { openSettings(); e.preventDefault(); return; }
     }
     if (paused()) return;
-    if (k === 'escape' && G.tutStep(S)) { S = G.tutSkip(S); renderHint(); save(); return; }
-    if (gated()) { if (KEYMAP[k] || k.length === 1) e.preventDefault(); } // niente abilità né altro durante il tutorial
-    else for (const [id, s] of Object.entries(SKILLS)) if (k === s.key) useSkill(id);
-    if (KEYMAP[k] && doAction(KEYMAP[k])) e.preventDefault();
-    else if (KEYMAP[k]) e.preventDefault();
+    if (k === 'escape' && G.tutStep(S)) { skipTutorial(); return; }
+    const act = actionFor(k), isSkill = act && SKILLS[act];
+    if (gated()) { if (act || k.length === 1) e.preventDefault(); } // niente abilità né altro durante il tutorial
+    else if (isSkill) useSkill(act);
+    if (act && !isSkill) { doAction(act); e.preventDefault(); }
   });
   $('dim').onclick = nudge;
 

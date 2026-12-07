@@ -1,8 +1,14 @@
 (function () {
+  // Tasti di default: due slot per azione (minuscolo, come e.key.toLowerCase()); null = libero.
+  const DEFAULT_KEYS = {
+    left: ['arrowleft', 'a'], right: ['arrowright', 'd'], rotate: ['arrowup', 'x'], soft: ['arrowdown', 's'], hard: [' ', 'enter'],
+    skillBomb: ['b', null], skillGold: ['g', null], skillTurbo: ['t', null],
+  };
+  const copyKeys = () => JSON.parse(JSON.stringify(DEFAULT_KEYS));
   const newState = () => ({
     points: 0, earned: 0, lines: 0, time: 0, pieces: 0, lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
-    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true },
+    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, keys: copyKeys() },
   });
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
   const hydrate = (s) => {
@@ -22,7 +28,7 @@
     return { ok: true, state: s };
   }
 
-  const api = { newState, hydrate, serialize, deserialize };
+  const api = { DEFAULT_KEYS, newState, hydrate, serialize, deserialize };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();
