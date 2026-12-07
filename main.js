@@ -366,18 +366,27 @@
   }
   $('ctlReset').onclick = () => { rebind = null; S.settings.keys = JSON.parse(JSON.stringify(T.DEFAULT_KEYS)); save(); buildControls(); renderHint(); buildSkills(); };
 
-  // cassetto degli upgrade: ancorato al bordo, si chiude con la linguetta (stato salvato)
+  // cassetto degli upgrade: pannello a sinistra con una barra di schede in basso (una per gruppo).
+  // Toccare la scheda attiva chiude/apre il pannello; toccarne un'altra la mostra. Stato salvato.
   const shopIsOpen = () => (S.settings.shopOpen === undefined ? innerWidth >= 1100 : !!S.settings.shopOpen);
-  function paintShopTab() {
+  let shopGrp = null;
+  const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && (v.visible.includes(u.id) || (v.teaser && v.teaser.id === u.id)))); };
+  const grpAffordable = (g) => { const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && S.points >= T.cost(u.id, lv(u.id))); };
+  function paintShopTabs() {
+    const gs = grpsShown(); if (!gs.includes(shopGrp)) shopGrp = gs[0] || null;
     const open = !$('side').classList.contains('collapsed');
-    $('shopTab').replaceChildren(T.icon(open ? 'arrow-left' : 'arrow-right', 16), el('span', '', tr('shop')));
-    $('shopTab').setAttribute('aria-expanded', open); $('shopTab').title = tr('shop');
+    $('shopTabs').replaceChildren(...gs.map((g) => {
+      const b = el('button', (g === shopGrp ? 'on ' : '') + (grpAffordable(g) ? 'alert' : ''), tr('grp_' + g)); b.dataset.g = g;
+      b.setAttribute('aria-selected', g === shopGrp);
+      b.onclick = () => { if (g === shopGrp) setShopOpen(!open); else { shopGrp = g; setShopOpen(true, false, true); } };
+      return b;
+    }));
   }
-  function setShopOpen(open, noSave) {
-    $('side').classList.toggle('collapsed', !open); paintShopTab();
+  function setShopOpen(open, noSave, rebuild) {
+    $('side').classList.toggle('collapsed', !open);
     if (!noSave) { S.settings.shopOpen = open; save(); }
+    if (rebuild) { buildShop(); refreshLive(true); } else paintShopTabs();
   }
-  $('shopTab').onclick = () => setShopOpen($('side').classList.contains('collapsed'));
   let shopInit = false; // al primo giro (caricamento) non forza l'apertura: vale lo stato salvato
   function buildShop() {
     const sh = $('shop'), wasHidden = sh.hidden;
@@ -387,11 +396,12 @@
     shopInit = true; // alla prima comparsa si apre
     const box = $('ups'); box.replaceChildren();
     const view = T.shopView(S);
+    paintShopTabs();
     for (const g of T.GROUPS) {
+      if (g !== shopGrp) continue;
       const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
       const teaser = T.UPGRADES.find((u) => u.group === g && u.id === (view.teaser && view.teaser.id));
       if (!rows.length && !teaser) continue;
-      box.append(el('div', 'grp', tr('grp_' + g)));
       for (const u of rows) box.append(upRow(u));
       if (teaser) {
         const t = view.teaser, row = el('div', 'up teaser'), bar = el('div', 'bar'), fill = el('i');
@@ -489,7 +499,7 @@
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
     $('ptsLabel').textContent = tr('points'); $('timeLabel').textContent = tr('time'); $('nextLabel').textContent = tr('next');
-    $('shopTitle').textContent = tr('shop'); paintShopTab();
+    $('shopTitle').textContent = tr('shop'); paintShopTabs();
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
     labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
@@ -514,7 +524,7 @@
     syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
-    $('shopTab').classList.toggle('alert', [...$('ups').querySelectorAll('button')].some((b) => !b.disabled)); // pallino: c'è qualcosa da comprare
+    for (const b of $('shopTabs').children) b.classList.toggle('alert', grpAffordable(b.dataset.g)); // pallino: c'è qualcosa da comprare
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;
       b.disabled = cd[id] > 0; b.querySelector('.cd').style.width = (cd[id] / SKILLS[id].cd) * 100 + '%';
