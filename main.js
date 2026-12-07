@@ -380,7 +380,7 @@
   function buildStatic() {
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
-    $('ptsLabel').textContent = tr('points'); $('linesLabel').textContent = tr('lines'); $('nextLabel').textContent = tr('next');
+    $('ptsLabel').textContent = tr('points'); $('timeLabel').textContent = tr('time'); $('nextLabel').textContent = tr('next');
     $('shopTitle').textContent = tr('shop'); 
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
@@ -404,7 +404,7 @@
     const v = T.shopView(S), key = v.visible.join() + '|' + v.teaser + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
     renderMascot();
-    $('points').textContent = T.fmt(S.points); $('lines').textContent = T.fmt(S.lines);
+    $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
     for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;
@@ -509,11 +509,15 @@
 
   // ---------- loop ----------
   let last = performance.now(), saveT = 0, uiT = 0;
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  // cronometro: tempo di gioco effettivo (fermo in pausa), salvato col resto
+  const fmtTime = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   function frame(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
     if (homeOpen) drawHome(dt);
     if (!$('mascot').hidden) drawMascot(now);
     if (paused()) { draw(); requestAnimationFrame(frame); return; }
+    S.time = (S.time || 0) + dt;
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
