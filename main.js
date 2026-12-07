@@ -21,8 +21,8 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
-  let homeOpen = true, setOpen = false;
-  const paused = () => homeOpen || setOpen;
+  let homeOpen = true, setOpen = false, pauseOpen = false;
+  const paused = () => homeOpen || setOpen || pauseOpen;
 
   const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
@@ -300,10 +300,10 @@
 
   function buildControls() {
     const box = $('ctlList'); box.replaceChildren(
-      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move'), ['left', 'right']),
-      keyRow(['arrow-up', 'X'], tr('ctl_rotate'), ['rotate', 'rotate']),
-      keyRow(['arrow-down'], tr('ctl_soft'), ['soft']),
-      keyRow(['Space'], tr('ctl_hard'), ['hard']),
+      keyRow(['arrow-left', 'arrow-right'], tr('ctl_move')),
+      keyRow(['arrow-up', 'X'], tr('ctl_rotate')),
+      keyRow(['arrow-down'], tr('ctl_soft')),
+      keyRow(['Space'], tr('ctl_hard')),
     );
     for (const id of Object.keys(SKILLS)) if (lv(id)) box.append(keyRow([SKILLS[id].key.toUpperCase()], tr('up_' + id)));
   }
@@ -362,8 +362,8 @@
     }
     if (h.hidden) return;
     $('hintText').textContent = '(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step);
-    const keys = { move: ['arrow-left', 'arrow-right'], rotate: ['arrow-up'], drop: ['Space'], line: [] }[step];
-    $('hintKeys').replaceChildren(...keys.map((k) => keycap(k)));
+    const keys = { move: [['arrow-left', 'left'], ['arrow-right', 'right']], rotate: [['arrow-up', 'rotate']], drop: [['Space', 'hard']], line: [] }[step];
+    $('hintKeys').replaceChildren(...keys.map(([k, act]) => keycap(k, act)));
   }
   let curMsg = null, curKey = null;
   function renderMascot() {
@@ -384,8 +384,9 @@
     $('shopTitle').textContent = tr('shop'); $('ctlTitle').textContent = tr('ctl_title');
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
-    labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
-    labelBtn($('homeBtn'), 'home', ''); $('homeBtn').title = tr('home');
+    $('pauseBtn').replaceChildren(T.icon('pause', 16), document.createTextNode(' ' + tr('pause') + ' '), el('small', '', '(P)'));
+    $('pauseTitle').textContent = tr('pause'); labelBtn($('resumeBtn'), 'play', tr('resume'));
+    labelBtn($('pSettings'), 'settings', tr('settings')); labelBtn($('pHome'), 'home', tr('home'));
     labelBtn($('playBtn'), 'play', S.pieces > 0 || S.points > 0 ? tr('continue') : tr('play'));
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
@@ -423,11 +424,14 @@
   function openSettings() { showTab('general'); setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
-  $('homeBtn').onclick = openHome;
-  $('gear').onclick = $('homeSettings').onclick = openSettings;
+  function openPause() { pauseOpen = true; $('pause').hidden = false; buildStatic(); renderHint(); }
+  function closePause() { pauseOpen = false; $('pause').hidden = true; renderHint(); last = performance.now(); }
+  $('pauseBtn').onclick = openPause; $('resumeBtn').onclick = closePause;
+  $('pSettings').onclick = $('homeSettings').onclick = openSettings;
+  $('pHome').onclick = () => { closePause(); openHome(); };
   $('setBack').onclick = closeSettings;
   $('hintSkip').onclick = () => { S = G.tutSkip(S); renderHint(); save(); };
-  $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
+  $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closePause(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
   $('setSound').onchange = (e) => { S.muted = !e.target.checked; buildStatic(); };
   const VOLS = [['setVol', 'volume'], ['setMusic', 'music'], ['setSfx', 'sfx']];
@@ -493,8 +497,12 @@
   }
   const KEYMAP = { arrowleft: 'left', arrowright: 'right', arrowup: 'rotate', x: 'rotate', arrowdown: 'soft', ' ': 'hard' };
   document.addEventListener('keydown', (e) => {
-    if (paused()) return;
     const k = e.key.toLowerCase();
+    if (k === 'p' || k === 'escape') {
+      if (pauseOpen && !setOpen) { closePause(); e.preventDefault(); return; }
+      if (!paused() && !(k === 'escape' && G.tutStep(S))) { openPause(); e.preventDefault(); return; }
+    }
+    if (paused()) return;
     if (k === 'escape' && G.tutStep(S)) { S = G.tutSkip(S); renderHint(); save(); return; }
     if (gated()) { if (KEYMAP[k] || k.length === 1) e.preventDefault(); } // niente abilità né altro durante il tutorial
     else for (const [id, s] of Object.entries(SKILLS)) if (k === s.key) useSkill(id);
