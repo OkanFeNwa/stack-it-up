@@ -30,7 +30,8 @@
   const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
   const save = () => { try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
-  const botOn = () => lv('botUnlock') > 0;
+  const botUnlocked = () => lv('botUnlock') > 0;
+  const botOn = () => botUnlocked() && S.settings.bot !== false; // il bot si può spegnere per giocare a mano
 
   // ---------- suoni (sintetizzati con WebAudio, nessun file) ----------
   let ac = null, sfxBus = null, musicBus = null; const lastSnd = {};
@@ -370,7 +371,7 @@
   // Toccare la scheda attiva chiude/apre il pannello; toccarne un'altra la mostra. Stato salvato.
   const shopIsOpen = () => (S.settings.shopOpen === undefined ? innerWidth >= 1100 : !!S.settings.shopOpen);
   let shopGrp = null;
-  const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && (v.visible.includes(u.id) || (v.teaser && v.teaser.id === u.id)))); };
+  const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id))); };
   const grpAffordable = (g) => { const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && S.points >= T.cost(u.id, lv(u.id))); };
   function paintShopTabs() {
     const gs = grpsShown(); if (!gs.includes(shopGrp)) shopGrp = gs[0] || null;
@@ -402,6 +403,11 @@
       const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
       const teaser = T.UPGRADES.find((u) => u.group === g && u.id === (view.teaser && view.teaser.id));
       if (!rows.length && !teaser) continue;
+      if (g === 'bot' && botUnlocked()) {
+        const r = el('div', 'up botsw'), lab = el('label', '', tr('botActive')), cb = el('input'); cb.type = 'checkbox'; cb.id = 'botSw'; cb.checked = botOn(); lab.htmlFor = 'botSw';
+        cb.onchange = () => { S.settings.bot = cb.checked; botAcc = 0; save(); syncTouch(); };
+        r.append(lab, cb); box.append(r);
+      }
       for (const u of rows) box.append(upRow(u));
       if (teaser) {
         const row = el('div', 'up teaser'); row.append(el('div', '', '???'), T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
@@ -503,7 +509,7 @@
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
     $('ptsLabel').textContent = tr('points'); $('timeLabel').textContent = tr('time'); $('nextLabel').textContent = tr('next');
     $('shopTitle').textContent = tr('shop'); paintShopTabs();
-    $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botOn();
+    $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botUnlocked();
     labelBtn($('mute'), S.muted ? 'volume-x' : 'volume-2', ''); $('mute').title = tr('sound');
     labelBtn($('gear'), 'settings', ''); $('gear').title = tr('settings');
     labelBtn($('pHome'), 'home', tr('home'));
