@@ -19,5 +19,17 @@ test('fmt', () => {
 });
 test('botLevel: noise cala con botIntel, velocità sale', () => {
   const a = U.botLevel(st(0, { botIntel: 0, botSpeed: 0 })), b = U.botLevel(st(0, { botIntel: 10, botSpeed: 10 }));
-  assert.ok(b.noise < a.noise); assert.ok(b.piecesPerSec > a.piecesPerSec);
+  assert.ok(b.noise < a.noise); assert.ok(b.actionsPerSec > a.actionsPerSec); assert.ok(b.fallInterval < a.fallInterval);
+});
+test('senza bot il negozio mostra solo il bot, anche con tanti punti', () => {
+  const v = U.shopView({ points: 0, earned: 1e6, lv: {} });
+  assert.deepEqual(v.visible, ['botUnlock']); assert.equal(v.teaser, null);
+});
+test('comprato il bot compaiono gli altri upgrade', () => {
+  const v = U.shopView({ points: 0, earned: 1e6, lv: { botUnlock: 1 } });
+  assert.ok(v.visible.includes('botSpeed') && v.visible.includes('blockValue'));
+});
+test('il bot al livello 0 è lento e sbaglia spesso', () => {
+  const l = U.botLevel(st(0));
+  assert.ok(l.actionsPerSec <= 2 && l.noise >= 0.5 && l.fallInterval >= 0.9);
 });

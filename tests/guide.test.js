@@ -34,14 +34,13 @@ test('un salvataggio con il bot salta tutorial e mascotte', () => {
   const s = G.normalize({ ...fresh(), lv: { botUnlock: 1 } });
   assert.equal(G.tutStep(s), null); assert.ok(s.mascot >= 4);
 });
-test('negozio: all\'inizio solo il bot e un "???"; poi si scopre piano piano', () => {
-  let v = U.shopView(fresh());
-  assert.deepEqual(v.visible, ['botUnlock']);
-  assert.equal(v.teaser, 'blockValue'); // gli upgrade del bot non vengono nemmeno sospettati
-  v = U.shopView({ ...fresh(), earned: 100 });
-  assert.ok(v.visible.includes('blockValue') && !v.visible.includes('lineMult'));
+test('negozio: prima del bot c\'è solo il bot; poi gli altri si scoprono piano piano', () => {
+  let v = U.shopView({ ...fresh(), earned: 5000 });
+  assert.deepEqual(v.visible, ['botUnlock']); assert.equal(v.teaser, null); // niente altro, nemmeno un "???"
+  v = U.shopView({ ...fresh(), earned: 0, lv: { botUnlock: 1 } });
+  assert.ok(v.visible.includes('botSpeed') && !v.visible.includes('blockValue'));
   v = U.shopView({ ...fresh(), earned: 100, lv: { botUnlock: 1 } });
-  assert.ok(v.visible.includes('botSpeed') && v.visible.includes('botIntel'));
+  assert.ok(v.visible.includes('botIntel') && v.visible.includes('blockValue') && !v.visible.includes('lineMult'));
   assert.ok(!v.visible.includes('skillBomb'));
 });
 test('un upgrade posseduto resta visibile anche se i punti totali sono bassi (salvataggio importato)', () => {

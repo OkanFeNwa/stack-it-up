@@ -33,6 +33,7 @@
   // più UN solo "???" per il prossimo che si scoprirà. Quelli del bot restano nascosti finché non c'è il bot.
   function shopView(s) {
     const earned = s.earned || 0, bot = lvl(s, 'botUnlock') > 0;
+    if (!bot) return { visible: ['botUnlock'], teaser: null }; // finché non si compra il bot, il negozio ha solo lui
     const open = (u) => lvl(s, u.id) > 0 || (earned >= u.reveal && (!u.needsBot || bot));
     const visible = UPGRADES.filter(open).map((u) => u.id);
     const next = UPGRADES.filter((u) => !open(u) && (!u.needsBot || bot)).sort((a, b) => a.reveal - b.reveal)[0];
@@ -43,10 +44,12 @@
   const scoreForClear = (s, lines) =>
     Math.round(lines * lines * 10 * (1 + 0.5 * lvl(s, 'blockValue')) * (1 + 0.25 * lvl(s, 'lineMult')));
 
+  // Il bot compie UNA azione alla volta (ruota, sposta di 1, scende di 1); i pezzi cadono da soli.
   const botLevel = (s) => ({
-    noise: 0.3 * Math.pow(0.85, lvl(s, 'botIntel')),
+    noise: 0.55 * Math.pow(0.88, lvl(s, 'botIntel')),                         // all'inizio sbaglia spesso
     lookahead: lvl(s, 'lookahead') ? 1 : 0,
-    piecesPerSec: 0.5 * Math.pow(1.15, lvl(s, 'botSpeed')),
+    actionsPerSec: 1.5 * Math.pow(1.15, lvl(s, 'botSpeed')),                  // azioni al secondo
+    fallInterval: Math.max(0.06, 0.9 * Math.pow(0.93, lvl(s, 'botSpeed'))),   // secondi per riga: la caduta accelera col bot
   });
 
   const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];

@@ -178,32 +178,28 @@
   }
 
   // Il bot decide dove andare, poi ruota/sposta/scende un passo alla volta come un giocatore.
-  // Oltre INSTANT_PPS pezzi/s l'animazione non avrebbe senso e piazza subito.
-  const INSTANT_PPS = 8;
   let plan = null;
   function makePlan() {
     while (queue.length < 2) queue.push(rnd());
     const m = T.chooseMove(board, piece.type, T.botLevel(S), Math.random, queue[0]);
     const target = { ...piece, rot: m.rot, x: m.x };
     if (T.collides(board, target)) { overflow(); return null; }
-    return { rot: m.rot, x: m.x, steps: m.rot + Math.abs(m.x - piece.x) + (T.dropY(board, target) - piece.y) + 1 };
+    return { rot: m.rot, x: m.x, fails: 0 };
   }
-  function botAct() { // un'azione = un tasto premuto
+  // Un'azione = un solo movimento: ruota, sposta di 1 oppure scende di 1. Mai la caduta rapida: ci pensa la gravità.
+  function botAct() {
     if (!plan) { plan = makePlan(); if (!plan) return; }
-    const p = plan;
-    if (piece.rot % 4 !== p.rot) {
-      const q = { ...piece, rot: (piece.rot + 1) % 4 };
-      piece = T.collides(board, q) ? { ...piece, rot: p.rot, x: p.x } : q;
-    } else if (piece.x !== p.x) {
+    const p = plan, blocked = () => { if (++p.fails > 3) p.giveUp = true; }; // mossa impossibile: dopo qualche tentativo lascia fare alla gravità
+    if (!p.giveUp && piece.rot % 4 !== p.rot) {
+      const q = T.rotate(board, piece, 1);
+      if (q === piece) blocked(); else { piece = q; sfx('rotate'); }
+    } else if (!p.giveUp && piece.x !== p.x) {
       const q = { ...piece, x: piece.x + Math.sign(p.x - piece.x) };
-      piece = T.collides(board, q) ? { ...piece, x: p.x } : q;
-    } else if (piece.y < T.dropY(board, piece)) piece = { ...piece, y: piece.y + 1 };
-    else placeAndNext();
-  }
-  function botInstant() {
-    plan = makePlan(); if (!plan) return;
-    piece = { ...piece, rot: plan.rot, x: plan.x }; plan = null;
-    placeAndNext();
+      if (T.collides(board, q)) blocked(); else { piece = q; sfx('move'); }
+    } else {
+      const q = { ...piece, y: piece.y + 1 };
+      if (!T.collides(board, q)) piece = q; // se è già a terra aspetta che la gravità lo blocchi
+    }
   }
 
   function applySize() {
@@ -239,7 +235,7 @@
     const block = (x, y, id, a) => { ctx.globalAlpha = a; block3d(ctx, x * cell, y * cell, cell, COLORS[id]); ctx.globalAlpha = 1; };
     for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x]) block(x, y, board.cells[y][x], 1);
     const id = T.TYPES.indexOf(piece.type) + 1;
-    if (!botOn() && S.settings.ghost) { // ombra di atterraggio solo per il giocatore
+    if (S.settings.ghost) { // anteprima di atterraggio, anche quando muove il bot
       const gy = T.dropY(board, piece);
       for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, gy + dy, id, 0.22);
     }
@@ -619,21 +615,19 @@
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
+    let fallEvery = 0.9; // secondi per riga; col bot cresce la velocità di caduta
     if (botOn()) {
-      const pps = T.botLevel(S).piecesPerSec * (turbo > 0 ? 3 : 1), t0 = performance.now();
-      if (pps > INSTANT_PPS) {
-        botAcc += dt * pps;
-        while (botAcc >= 1 && performance.now() - t0 < 8) { botInstant(); botAcc--; }
-      } else {
-        botAcc += dt * pps * (plan ? plan.steps : 8); // un pezzo dura 1/pps secondi
-        while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
-      }
+      const bl = T.botLevel(S), f = turbo > 0 ? 3 : 1, t0 = performance.now();
+      botAcc += dt * bl.actionsPerSec * f;
+      while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
       botAcc = Math.min(botAcc, 5); // niente accumulo infinito se il computer non regge
-    } else if (!gated()) { // nei passi bloccanti del tutorial il pezzo resta fermo
+      fallEvery = bl.fallInterval / f;
+    }
+    if (!gated()) { // nei passi bloccanti del tutorial il pezzo resta fermo
       fall += dt;
-      if (fall >= 0.9) {
-        fall = 0; const q = { ...piece, y: piece.y + 1 };
-        if (T.collides(board, q)) placeAndNext(); else piece = q;
+      for (let n = 0; fall >= fallEvery && n < 4; n++) {
+        fall -= fallEvery; const q = { ...piece, y: piece.y + 1 };
+        if (T.collides(board, q)) { placeAndNext(); fall = 0; } else piece = q;
       }
     }
     draw();
