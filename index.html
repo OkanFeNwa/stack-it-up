@@ -97,10 +97,14 @@
   #tabs { display:flex; gap:4px; margin:6px 0 10px; border-bottom:1px solid var(--line); }
   #tabs button { border:0; border-bottom:2px solid transparent; border-radius:6px 6px 0 0; background:none; color:var(--dim); padding:8px 14px; }
   #tabs button.on { color:var(--acc); border-bottom-color:var(--acc); }
-  #settings .card { width:min(380px, 92vw); height:min(440px, 92vh); display:flex; flex-direction:column; }
+  #settings .card { width:min(440px, 92vw); height:min(440px, 92vh); display:flex; flex-direction:column; }
   .tabpanel { flex:1; overflow-y:auto; } .tabpanel .row:first-child { border-top:0; }
   .row.foot { justify-content:flex-end; margin-top:6px; }
-  input[type=range] { accent-color: var(--acc); width:140px; } input[type=checkbox] { accent-color: var(--acc); width:18px; height:18px; }
+  input[type=range] { accent-color: var(--acc); width:140px; } input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; position:relative; width:42px; height:24px; margin:0; border-radius:12px; background:var(--panel2); border:1px solid var(--line); cursor:pointer; transition:background .2s, border-color .2s; }
+  input[type=checkbox]::before { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--dim); transition:transform .2s, background .2s; }
+  input[type=checkbox]:checked { background:var(--acc); border-color:var(--acc); }
+  input[type=checkbox]:checked::before { transform:translateX(18px); background:#1a1500; }
+  input[type=checkbox]:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 </style>
 </head>
 <body>
