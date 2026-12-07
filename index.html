@@ -60,8 +60,8 @@
   .up.new { animation: pop .4s ease-out; }
   .up small { color:var(--dim); display:block; }
   .up.teaser { color:var(--dim); font-style:italic; }
-  .up.teaser > div { flex:1; } .up.teaser small { font-style:normal; margin-top:2px; }
-  .up .bar { height:6px; margin-top:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .up.gate { flex-wrap:wrap; } .up .bar { flex:1 0 100%; } .up .gl { flex:1 0 100%; font-size:11px; margin-top:3px; }
+  .up .bar { height:6px; margin-top:4px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
   .up .bar i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#ffb020,var(--acc)); transition:width .3s; }
   .up button { min-width:54px; } .up button:active:not(:disabled) { transform: scale(.92); }
   button.pulse:not(:disabled) { animation: pulse 1s infinite; }

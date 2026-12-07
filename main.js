@@ -404,10 +404,7 @@
       if (!rows.length && !teaser) continue;
       for (const u of rows) box.append(upRow(u));
       if (teaser) {
-        const t = view.teaser, row = el('div', 'up teaser'), bar = el('div', 'bar'), fill = el('i');
-        fill.style.width = Math.min(100, 100 * t.have / t.need) + '%'; bar.append(fill);
-        const info = el('div', '', '???'); info.append(el('small', '', tr('up_' + t.from) + ' ' + t.have + '/' + t.need), bar);
-        row.append(info, T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
+        const row = el('div', 'up teaser'); row.append(el('div', '', '???'), T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
       }
     }
   }
@@ -421,7 +418,13 @@
       const n = T.buy(S, u.id); if (!n) return;
       S = G.sync(n); sfx('buy'); applySize(); save(); lastKey = null; refreshLive(true);
     };
-    row.append(name, b); return row;
+    row.append(name, b);
+    const t = T.shopView(S).teaser; // barra della soglia: sotto l'upgrade da potenziare, non sotto quello che si sblocca
+    if (t && t.from === u.id) {
+      const bar = el('div', 'bar'), fill = el('i'); fill.style.width = Math.min(100, 100 * t.have / t.need) + '%'; bar.append(fill);
+      bar.title = t.have + '/' + t.need; row.classList.add('gate'); row.append(bar, el('small', 'gl', t.have + '/' + t.need + ' → ???'));
+    }
+    return row;
   }
   function buildSkills() {
     const box = $('skills'); box.replaceChildren();
