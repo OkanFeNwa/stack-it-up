@@ -577,7 +577,7 @@
     if (miss.length && !maxed) name.append(el('small', 'gl need', tr('pr_req') + ' ' + miss.map(([id, n]) => tr('up_' + id) + (T.PRESTIGE.find((x) => x.id === id).max > 1 ? ' ' + n : '')).join(', ')));
     const b = el('button', '', maxed ? tr('max') : miss.length ? '🔒' : c + ' PP');
     b.disabled = maxed || !!miss.length || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed || miss.length ? 1 : 0;
-    b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); };
+    b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); buildSkills(); };
     row.append(name, b);
     const out = el('div'); out.append(wrap, row);
     return out;

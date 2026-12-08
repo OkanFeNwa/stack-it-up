@@ -66,3 +66,6 @@ Gli id esistenti (`pIncome`, `pCost`, `pStart`, `pBot`) restano; nuovi id aggiun
 
 ## Lasciato al costruttore
 Posizioni esatte dei nodi nell'albero, grafica di Laser/Pioggia/Catena (animazione e icone), suoni, numeri fini dei cooldown, testi delle descrizioni.
+
+## Cumulo tra rinascite (aggiunto)
+I nodi che sbloccano un'abilità (`pBomb`, `pGold`, `pTurbo`, `pLaser`, `pRain`, `pChain`) fanno partire ogni partita con quell'abilità già al livello 1, e questo resta a ogni rinascita. Comprare un nodo nella finestra dell'albero vale subito, nella partita appena iniziata (livelli e, per Capitale iniziale, i punti). Ritocchi successivi: la Catena TNT richiede anche la Bomba iniziale; soglia di rinascita ×1.5 a ogni rinascita; PP = 3·√(punti/soglia)·bonus tempo (+25%/ora, tetto ×3).

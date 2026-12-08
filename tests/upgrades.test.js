@@ -138,3 +138,18 @@ test('la soglia di rinascita cresce a ogni rinascita', () => {
   assert.equal(U.prestigeGain({ earned: B * 1.4, time: 0, prestiges: 1 }), 0);   // alla seconda serve di più
   assert.ok(U.prestigeGain({ earned: B * 1.6, time: 0, prestiges: 1 }) >= 3);
 });
+
+test('le abilità del prestigio si cumulano: ripartono a ogni rinascita e valgono subito quando si comprano', () => {
+  const plv = { pBot: 1, pBomb: 1, pGold: 1, pTurbo: 1, pLaser: 1, pRain: 1, pChain: 1 };
+  const n = U.prestige({ earned: U.PRESTIGE_BASE, time: 0, lv: { skillLaser: 4 }, pp: 0, ppTotal: 0, plv });
+  assert.deepEqual(n.lv, { botUnlock: 1, skillBomb: 1, skillGold: 1, skillTurbo: 1, skillLaser: 1, skillRain: 1, bombChain: 1 });
+  const m = U.prestige({ ...n, earned: U.prestigeBase(n) * 2, time: 0 });                     // seconda rinascita: ancora tutto
+  assert.equal(m.lv.skillLaser, 1); assert.equal(m.lv.bombChain, 1);
+  const b = U.buyPrestige({ pp: 9, points: 0, lv: { botUnlock: 1, skillBomb: 1, botSpeed: 2 }, plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser');
+  assert.equal(b.lv.skillLaser, 1); assert.equal(b.lv.botSpeed, 2);                          // subito, senza toccare il resto
+  const f = U.buyPrestige({ pp: 99, points: 0, lv: { botSpeed: 20 }, plv: { pBot: 1, pStart: 2 } }, 'pFast');
+  assert.equal(f.lv.botSpeed, 20);                                                           // non abbassa un livello già superiore
+  const c = U.buyPrestige({ pp: 99, points: 50, lv: {}, plv: { pBot: 1 } }, 'pStart');
+  assert.equal(c.points, 250);                                                               // capitale iniziale subito (50 + 200)
+  assert.ok(U.prestigeMissing({ plv: { pBot: 1, pTurbo: 1, pCost: 6 } }, 'pChain').some(([id]) => id === 'pBomb')); // la Catena richiede la Bomba
+});

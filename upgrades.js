@@ -127,7 +127,7 @@
     { id: 'pAuto', baseCost: 4, growth: 1, max: 1, req: [['pBomb', 1]] },      // il bot usa le abilità da solo
     { id: 'pLaser', baseCost: 6, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 5]] },
     { id: 'pRain', baseCost: 8, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 10]] },
-    { id: 'pChain', baseCost: 12, growth: 1, max: 1, req: [['pTurbo', 1], ['pCost', 6]] },
+    { id: 'pChain', baseCost: 12, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 6]] }, // la catena potenzia la Bomba
   ];
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
@@ -147,21 +147,34 @@
     const need = u ? (id === 'pBot' ? [] : [['pBot', 1], ...(u.req || [])]) : [];
     return need.filter(([n, l]) => plvl(s, n) < l);
   }
+  // Livelli con cui si inizia una partita grazie ai nodi permanenti: si cumulano, restano a ogni rinascita.
+  const STARTERS = [['pBomb', 'skillBomb'], ['pGold', 'skillGold'], ['pTurbo', 'skillTurbo'], ['pLaser', 'skillLaser'], ['pRain', 'skillRain'], ['pChain', 'bombChain']];
+  function startLevels(s) {
+    const lv = {};
+    if (plvl(s, 'pBot')) lv.botUnlock = 1;
+    if (plvl(s, 'pFast')) lv.botSpeed = lv.botIntel = Math.min(50, 3 * plvl(s, 'pFast'));
+    for (const [node, sk] of STARTERS) if (plvl(s, node)) lv[sk] = 1;
+    return lv;
+  }
+  // Si compra dalla finestra che si apre a inizio partita: l'effetto vale subito (livelli e capitale), non solo dalla prossima rinascita.
   function buyPrestige(s, id) {
     const u = pfind(id), l = plvl(s, id);
     if (!u || l >= u.max || prestigeMissing(s, id).length) return null;
     const c = prestigeCost(id, l);
     if (!((s.pp || 0) >= c)) return null;
-    return { ...s, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
+    const next = { ...s, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
+    const lv = { ...next.lv };
+    for (const [k, v] of Object.entries(startLevels(next))) lv[k] = Math.max(lv[k] || 0, v);
+    next.lv = lv;
+    if (id === 'pStart') next.points = (next.points || 0) + startPoints(next) - startPoints(s);
+    return next;
   }
   function prestige(s) {
     const gain = prestigeGain(s);
     if (gain < 1) return null;
     const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, lv: {} };
     next.points = startPoints(next);
-    if (plvl(next, 'pBot')) next.lv = { botUnlock: 1 };
-    if (plvl(next, 'pFast')) { const n = Math.min(50, 3 * plvl(next, 'pFast')); next.lv = { ...next.lv, botSpeed: n, botIntel: n }; }
-    for (const [node, sk] of [['pBomb', 'skillBomb'], ['pGold', 'skillGold'], ['pTurbo', 'skillTurbo']]) if (plvl(next, node)) next.lv = { ...next.lv, [sk]: 1 };
+    next.lv = startLevels(next);
     return next;
   }
 
