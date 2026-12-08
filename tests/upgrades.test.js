@@ -135,6 +135,6 @@ test('la soglia di rinascita cresce a ogni rinascita', () => {
   const B = U.PRESTIGE_BASE;
   assert.equal(U.prestigeBase({ prestiges: 0 }), B);
   assert.ok(Math.abs(U.prestigeBase({ prestiges: 2 }) - B * U.PRESTIGE_GROWTH * U.PRESTIGE_GROWTH) < 1e-6);
-  assert.equal(U.prestigeGain({ earned: B * 1.5, time: 0, prestiges: 1 }), 0);   // alla seconda serve di più
-  assert.ok(U.prestigeGain({ earned: B * 1.7, time: 0, prestiges: 1 }) >= 3);
+  assert.equal(U.prestigeGain({ earned: B * 1.4, time: 0, prestiges: 1 }), 0);   // alla seconda serve di più
+  assert.ok(U.prestigeGain({ earned: B * 1.6, time: 0, prestiges: 1 }) >= 3);
 });

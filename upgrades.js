@@ -134,7 +134,7 @@
   const PRESTIGE_K = 3;
   const timeBonus = (s) => Math.min(3, 1 + 0.25 * ((s.time || 0) / 3600));
   // La soglia sale a ogni rinascita (×PRESTIGE_GROWTH): rinascere subito, sempre al minimo, non conviene all'infinito.
-  const PRESTIGE_GROWTH = 1.6;
+  const PRESTIGE_GROWTH = 1.5;
   const prestigeBase = (s) => PRESTIGE_BASE * Math.pow(PRESTIGE_GROWTH, (s && s.prestiges) || 0);
   const prestigeGain = (s) => ((s.earned || 0) < prestigeBase(s) ? 0 : Math.floor(PRESTIGE_K * Math.sqrt(s.earned / prestigeBase(s)) * timeBonus(s)));
   const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.2 * plvl(s, 'pIncome')); // bonus permanente
