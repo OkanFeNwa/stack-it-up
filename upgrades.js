@@ -43,8 +43,8 @@
   const lvl = (s, id) => (s.lv && s.lv[id]) || 0;
 
   const plvl = (s, id) => (s && s.plv && s.plv[id]) || 0;
-  // Sconto permanente del prestigio: -4% (Sconto) e -2% (Sconto II) a livello, mai sotto il 50%.
-  const discount = (s) => Math.max(0.5, 1 - 0.04 * plvl(s, 'pCost') - 0.02 * plvl(s, 'pCost2'));
+  // Sconto permanente del prestigio: -6% (Sconto) e -4% (Sconto II) a livello, mai sotto il 50%.
+  const discount = (s) => Math.max(0.5, 1 - 0.06 * plvl(s, 'pCost') - 0.04 * plvl(s, 'pCost2'));
   const cost = (id, level, s) => { const u = find(id); return Math.max(1, Math.round(u.baseCost * Math.pow(u.growth, level) * (1 + (u.ramp || 0) * level) * discount(s))); };
 
   function buy(s, id) {
@@ -116,19 +116,19 @@
   // Albero: `req` = [nodo, livello minimo] oltre al Bot permanente (radice, richiesto da tutti gli altri).
   const PRESTIGE = [
     { id: 'pBot', baseCost: 1, growth: 1, max: 1 },         // radice: si parte già col bot
-    { id: 'pIncome', baseCost: 1, growth: 1.45, max: 25 },  // +20% punti a livello
-    { id: 'pCost', baseCost: 2, growth: 1.7, max: 10 },     // -4% costi a livello
-    { id: 'pStart', baseCost: 2, growth: 2, max: 5 },       // capitale iniziale
-    { id: 'pCost2', baseCost: 4, growth: 1.8, max: 5, req: [['pCost', 5]] },   // altri -2% costi a livello
-    { id: 'pFast', baseCost: 3, growth: 1.8, max: 5, req: [['pStart', 2]] },   // si parte con +3 livelli di velocità e intelligenza a livello
-    { id: 'pBomb', baseCost: 3, growth: 1, max: 1, req: [['pStart', 1]] },     // si parte con la Bomba
-    { id: 'pGold', baseCost: 4, growth: 1, max: 1, req: [['pCost', 3]] },      // si parte coi Pezzi dorati
-    { id: 'pTurbo', baseCost: 8, growth: 1, max: 1, req: [['pGold', 1], ['pStart', 3]] }, // si parte col Turbo
-    { id: 'pAuto', baseCost: 4, growth: 1, max: 1, req: [['pBomb', 1]] },      // il bot usa le abilità da solo
-    { id: 'pLaser', baseCost: 6, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 5]] },
-    { id: 'pRain', baseCost: 8, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 10]] },
-    { id: 'pChain', baseCost: 12, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 6]] }, // la catena potenzia la Bomba
-  ];
+    { id: 'pIncome', baseCost: 1, growth: 1, max: 4 },      // +30% punti a livello
+    { id: 'pCost', baseCost: 1, growth: 1, max: 2 },        // -6% costi a livello
+    { id: 'pStart', baseCost: 1, growth: 1, max: 2 },       // capitale iniziale
+    { id: 'pCost2', baseCost: 1, growth: 1, max: 2, req: [['pCost', 2]] },   // altri -4% costi a livello
+    { id: 'pFast', baseCost: 1, growth: 1, max: 2, req: [['pStart', 2]] },   // si parte con +5 livelli di velocità e intelligenza a livello
+    { id: 'pBomb', baseCost: 1, growth: 1, max: 1, req: [['pStart', 1]] },   // si parte con la Bomba
+    { id: 'pGold', baseCost: 1, growth: 1, max: 1, req: [['pCost', 1]] },    // si parte coi Pezzi dorati
+    { id: 'pTurbo', baseCost: 2, growth: 1, max: 1, req: [['pGold', 1], ['pStart', 2]] }, // si parte col Turbo
+    { id: 'pAuto', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1]] },    // il bot usa le abilità da solo
+    { id: 'pLaser', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 2]] },
+    { id: 'pRain', baseCost: 2, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 3]] },
+    { id: 'pChain', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
+  ];  // totale per completare l'albero: 24 PP (≈ 6-7 rinascite a 3-4 PP)
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
   const PRESTIGE_K = 3;
@@ -137,9 +137,9 @@
   const PRESTIGE_GROWTH = 1.5;
   const prestigeBase = (s) => PRESTIGE_BASE * Math.pow(PRESTIGE_GROWTH, (s && s.prestiges) || 0);
   const prestigeGain = (s) => ((s.earned || 0) < prestigeBase(s) ? 0 : Math.floor(PRESTIGE_K * Math.sqrt(s.earned / prestigeBase(s)) * timeBonus(s)));
-  const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.2 * plvl(s, 'pIncome')); // bonus permanente
+  const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.3 * plvl(s, 'pIncome')); // bonus permanente
   const prestigeCost = (id, level) => Math.ceil(pfind(id).baseCost * Math.pow(pfind(id).growth, level));
-  const startPoints = (s) => (plvl(s, 'pStart') ? 200 * Math.pow(4, plvl(s, 'pStart') - 1) : 0);
+  const startPoints = (s) => (plvl(s, 'pStart') ? 400 * Math.pow(5, plvl(s, 'pStart') - 1) : 0);
   const prestigeVisible = (s) => (s.ppTotal || 0) > 0 || (s.earned || 0) >= PRESTIGE_BASE * 0.05;
   // Requisiti non ancora soddisfatti di un nodo: [[nodo, livello], ...] (vuoto = acquistabile).
   function prestigeMissing(s, id) {
@@ -152,7 +152,7 @@
   function startLevels(s) {
     const lv = {};
     if (plvl(s, 'pBot')) lv.botUnlock = 1;
-    if (plvl(s, 'pFast')) lv.botSpeed = lv.botIntel = Math.min(50, 3 * plvl(s, 'pFast'));
+    if (plvl(s, 'pFast')) lv.botSpeed = lv.botIntel = Math.min(50, 5 * plvl(s, 'pFast'));
     for (const [node, sk] of STARTERS) if (plvl(s, node)) lv[sk] = 1;
     return lv;
   }

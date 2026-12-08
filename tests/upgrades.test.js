@@ -69,13 +69,13 @@ test('prestigio: guadagno a radice, rinascita azzera la partita e tiene i PP', (
 });
 test('prestigio: bonus punti, sconto sui costi, capitale e bot ereditati', () => {
   const base = { lv: { blockValue: 0 }, plv: {}, ppTotal: 0 };
-  const rich = { ...base, ppTotal: 4, plv: { pIncome: 5, pCost: 5 } };
-  assert.ok(U.scoreForClear(rich, 1) > U.scoreForClear(base, 1) * 3);          // (1+0.6)*(1+1) = 3.2x
+  const rich = { ...base, ppTotal: 4, plv: { pIncome: 4, pCost: 2 } };
+  assert.ok(U.scoreForClear(rich, 1) > U.scoreForClear(base, 1) * 3);          // (1+0.6)*(1+1.2) = 3.5x
   assert.ok(U.cost('botSpeed', 0, rich) < U.cost('botSpeed', 0, base));        // -20%
-  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 10 } }), Math.round(30 * 0.6)); // Sconto al massimo: -40%
+  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 2 } }), Math.round(30 * 0.88)); // Sconto al massimo: -12%
   assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 99, pCost2: 99 } }), Math.round(30 * 0.5)); // con Sconto II mai oltre -50%
   const n = U.prestige({ earned: U.PRESTIGE_BASE, lv: { x: 1 }, pp: 0, ppTotal: 0, plv: { pBot: 1, pStart: 2 } });
-  assert.equal(n.lv.botUnlock, 1); assert.equal(n.points, 800);                // 200 * 4^(2-1)
+  assert.equal(n.lv.botUnlock, 1); assert.equal(n.points, 2000);               // 400 * 5^(2-1)
 });
 test('upgrade del prestigio: si pagano in PP', () => {
   assert.equal(U.buyPrestige({ pp: 0, plv: { pBot: 1 } }, 'pIncome'), null);
@@ -90,16 +90,15 @@ test('albero: requisiti, radice e costi', () => {
   assert.equal(U.buyPrestige({ pp: 1, plv: {} }, 'pBot').plv.pBot, 1);                    // la radice costa 1 PP
   const s = { pp: 99, plv: { pBot: 1 } };
   assert.equal(U.buyPrestige(s, 'pLaser'), null);                                         // serve Bomba iniziale + Eredità 5
-  assert.deepEqual(U.prestigeMissing(s, 'pLaser'), [['pBomb', 1], ['pIncome', 5]]);
-  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser'), []);
-  assert.equal(U.buyPrestige({ pp: 6, plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser').plv.pLaser, 1);
-  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pGold: 1, pStart: 2 } }, 'pTurbo'), [['pStart', 3]]);
-  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pCost: 5 } }, 'pCost2'), []);
+  assert.deepEqual(U.prestigeMissing(s, 'pLaser'), [['pBomb', 1], ['pIncome', 2]]);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pBomb: 1, pIncome: 2 } }, 'pLaser'), []);
+  assert.equal(U.buyPrestige({ pp: 2, plv: { pBot: 1, pBomb: 1, pIncome: 2 } }, 'pLaser').plv.pLaser, 1);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pGold: 1, pStart: 1 } }, 'pTurbo'), [['pStart', 2]]);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pCost: 2 } }, 'pCost2'), []);
 });
 test('albero: la rinascita parte con bot, livelli e abilità comprati', () => {
   const n = U.prestige({ earned: U.PRESTIGE_BASE, lv: { botSpeed: 9 }, pp: 0, ppTotal: 0, plv: { pBot: 1, pFast: 2, pBomb: 1, pGold: 1, pTurbo: 1 } });
-  assert.deepEqual(n.lv, { botUnlock: 1, botSpeed: 6, botIntel: 6, skillBomb: 1, skillGold: 1, skillTurbo: 1 });
-  assert.equal(U.prestige({ earned: U.PRESTIGE_BASE, plv: { pBot: 1, pFast: 5 } }).lv.botSpeed, 15);
+  assert.deepEqual(n.lv, { botUnlock: 1, botSpeed: 10, botIntel: 10, skillBomb: 1, skillGold: 1, skillTurbo: 1 });
 });
 test('abilità nuove: compaiono solo col nodo, effetti e cooldown', () => {
   const base = { points: 0, lv: { botUnlock: 1 }, plv: {} };
@@ -145,11 +144,16 @@ test('le abilità del prestigio si cumulano: ripartono a ogni rinascita e valgon
   assert.deepEqual(n.lv, { botUnlock: 1, skillBomb: 1, skillGold: 1, skillTurbo: 1, skillLaser: 1, skillRain: 1, bombChain: 1 });
   const m = U.prestige({ ...n, earned: U.prestigeBase(n) * 2, time: 0 });                     // seconda rinascita: ancora tutto
   assert.equal(m.lv.skillLaser, 1); assert.equal(m.lv.bombChain, 1);
-  const b = U.buyPrestige({ pp: 9, points: 0, lv: { botUnlock: 1, skillBomb: 1, botSpeed: 2 }, plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser');
+  const b = U.buyPrestige({ pp: 9, points: 0, lv: { botUnlock: 1, skillBomb: 1, botSpeed: 2 }, plv: { pBot: 1, pBomb: 1, pIncome: 2 } }, 'pLaser');
   assert.equal(b.lv.skillLaser, 1); assert.equal(b.lv.botSpeed, 2);                          // subito, senza toccare il resto
   const f = U.buyPrestige({ pp: 99, points: 0, lv: { botSpeed: 20 }, plv: { pBot: 1, pStart: 2 } }, 'pFast');
   assert.equal(f.lv.botSpeed, 20);                                                           // non abbassa un livello già superiore
   const c = U.buyPrestige({ pp: 99, points: 50, lv: {}, plv: { pBot: 1 } }, 'pStart');
-  assert.equal(c.points, 250);                                                               // capitale iniziale subito (50 + 200)
+  assert.equal(c.points, 450);                                                               // capitale iniziale subito (50 + 400)
   assert.ok(U.prestigeMissing({ plv: { pBot: 1, pTurbo: 1, pCost: 6 } }, 'pChain').some(([id]) => id === 'pBomb')); // la Catena richiede la Bomba
+});
+
+test('albero: completarlo costa 24 PP (6-7 rinascite a 3-4 PP)', () => {
+  const total = U.PRESTIGE.reduce((t, u) => { let c = 0; for (let l = 0; l < u.max; l++) c += U.prestigeCost(u.id, l); return t + c; }, 0);
+  assert.equal(total, 24);
 });

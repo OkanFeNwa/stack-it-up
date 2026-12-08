@@ -56,7 +56,7 @@ function explode() {
   const pts = U.scoreForBlocks(S, n); S.points += pts; S.earned += pts;
 }
 const skillUses = {};
-let overflows = 0, linesTotal = 0, firstPrestige = null, runStart = 0; const runs = [];
+let treeDone = null, overflows = 0, linesTotal = 0, firstPrestige = null, runStart = 0; const runs = [];
 function place() {
   piece.y = C.dropY(board, piece);
   if (piece.type === 'B') { explode(); S.pieces++; spawn(); return; }
@@ -139,7 +139,7 @@ while (t < end) {
     runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;
     Object.assign(S, U.prestige(S)); cd = {}; turbo = 0; for (const k of Object.keys(stageOpen)) delete stageOpen[k];
     // PP: compra a caso (col seed del simulatore) fra i nodi sbloccati e che può pagare, finché ne ha
-    for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const AB = ['pBomb', 'pGold', 'pTurbo', 'pAuto', 'pLaser', 'pRain', 'pChain']; const ab = process.env.ABFIRST ? ok.filter((p) => AB.includes(p.id)) : []; const pool = ab.length ? ab : ok; const o = pool[Math.floor(rng() * pool.length)]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
+    for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const AB = ['pBomb', 'pGold', 'pTurbo', 'pAuto', 'pLaser', 'pRain', 'pChain']; const ab = process.env.ABFIRST ? ok.filter((p) => AB.includes(p.id)) : []; const pool = ab.length ? ab : ok; const o = pool[Math.floor(rng() * pool.length)]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; if (treeDone === null && U.PRESTIGE.every((p) => U.plvl(S, p.id) >= p.max)) treeDone = S.prestiges; } }
     board = C.newBoard(10, 20); queue = []; plan = null; applySize(); spawn();
   }
   if (firstPrestige === null && U.prestigeGain(S) >= 1) firstPrestige = t;
@@ -157,4 +157,5 @@ console.log('--- guadagno medio ogni 10 minuti (punti/s) ---');
 for (const [tt, r] of rate) console.log(mm(tt), r.toFixed(2), '/s');
 console.log('prestigio disponibile (gain>=1) dopo', firstPrestige === null ? '—' : mm(firstPrestige));
 console.log('partite concluse (durata, punti, PP):', runs.map((r) => mm(r[0]).trim() + '/' + U.fmt(r[1]) + '/' + r[2]).join('  '));
+console.log('albero completo dopo', treeDone, 'rinascite');
 console.log('righe totali', linesTotal, 'overflow', overflows, 'abilità usate', JSON.stringify(skillUses), 'nodi PP', JSON.stringify(S.plv), 'livelli finali', JSON.stringify(S.lv));
