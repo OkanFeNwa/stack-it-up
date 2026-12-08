@@ -202,6 +202,13 @@
   #mascot.pop #sparks i { animation:spark .9s .4s ease-out both; }
   @keyframes spark { 0% { opacity:1; transform:rotate(var(--a)) translateX(0) scale(1); } 100% { opacity:0; transform:rotate(var(--a)) translateX(var(--d,110px)) scale(.2); } }
   #mascot.nudge { animation:nudgeM .35s; } @keyframes nudgeM { 25% { margin-left:-8px; } 75% { margin-left:8px; } }
+  /* telefono: la mascotte al centro mette il fumetto sotto di sé, largo come lo schermo, invece di stringerlo di lato */
+  @media (max-width: 600px) {
+    #mascot.center { flex-direction:column; align-items:center; gap:14px; width:min(360px, calc(100vw - 28px)); max-width:none; }
+    #mascot.center #bubble { width:100%; box-sizing:border-box; font-size:15px; text-align:center; }
+    #mascot.center #bubble::before { right:auto; left:50%; margin-left:-8px; top:-8px; bottom:auto; border:8px solid transparent; border-top:0; border-bottom-color:#fff; }
+    #mascot:not(.center) #bubble { min-width:150px; }
+  }
   @media (prefers-reduced-motion: reduce) { #mascot.center, #mascot.center #bubble, #mdim { animation-duration:.01s; animation-delay:0s; } #mascot.pop #sparks i { animation:none; } }
   /* secondo dialogo: si nasconde da solo, si riapre cliccando la mascotte */
   #mascot:not(.center) #mascotBody { cursor:pointer; }
