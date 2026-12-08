@@ -304,20 +304,39 @@
     }
   }
 
-  // Oro/diamante: riflesso brillante sopra il blocco.
-  // Bomba: blocco quadrato scuro con una bomba disegnata sopra (sfera, miccia e scintilla).
+  // TNT: blocco rosso con la scritta, che pulsa e ha la miccia accesa.
   function drawBomb(g, x, y, s) {
-    block3d(g, x, y, s, '#3a3f66');
-    const cx = x + s * 0.48, cy = y + s * 0.58, r = s * 0.24;
-    g.fillStyle = '#0d0e18'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.22, 0, 7); g.fill();
-    g.strokeStyle = '#d9b877'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.moveTo(cx + r * 0.4, cy - r * 0.8); g.quadraticCurveTo(cx + r * 0.8, cy - r * 1.3, cx + r * 1.1, cy - r * 1.2); g.stroke();
-    g.fillStyle = Math.sin(performance.now() / 90) > 0 ? '#ffd23f' : '#ff5c5c'; g.beginPath(); g.arc(cx + r * 1.15, cy - r * 1.25, Math.max(2, s * 0.07), 0, 7); g.fill();
+    const t = performance.now() / 1000, pulse = Math.max(0, Math.sin(t * 7));
+    const j = Math.sin(t * 32) * s * 0.012; // leggero tremolio
+    block3d(g, x + j, y, s, '#e0392f');
+    g.fillStyle = 'rgba(255,255,255,' + (0.05 + 0.22 * pulse) + ')'; g.fillRect(x + s * 0.18, y + s * 0.18, s * 0.64, s * 0.64);
+    g.save(); g.font = '800 ' + Math.round(s * 0.31) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = 'rgba(90,10,10,.9)'; g.strokeText('TNT', x + s / 2 + j, y + s * 0.56);
+    g.fillStyle = '#fff4d6'; g.fillText('TNT', x + s / 2 + j, y + s * 0.56); g.restore();
+    const fx = x + s * 0.78, fy = y + s * 0.07; // miccia con scintilla
+    g.strokeStyle = '#d9b877'; g.lineWidth = Math.max(1.5, s * 0.05); g.beginPath(); g.moveTo(x + s * 0.62, y + s * 0.16); g.quadraticCurveTo(x + s * 0.72, y - s * 0.02, fx, fy); g.stroke();
+    const r = s * (0.07 + 0.04 * Math.abs(Math.sin(t * 25)));
+    g.fillStyle = Math.sin(t * 40) > 0 ? '#ffd23f' : '#ff8a2b'; g.beginPath(); g.arc(fx, fy, r, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(fx, fy, r * 0.4, 0, 7); g.fill();
   }
+  // Oro e diamante: riflesso che attraversa il blocco, luce che pulsa e stelline che brillano.
   function sparkle(g, x, y, s, diamond) {
-    const t = performance.now() / 600 + x * 0.3 + y * 0.17, a = 0.45 + 0.4 * Math.sin(t);
-    g.fillStyle = 'rgba(255,255,255,' + a + ')'; const k = s * (diamond ? 0.16 : 0.11), cx = x + s * 0.65, cy = y + s * 0.3;
-    g.beginPath(); g.moveTo(cx, cy - k * 1.6); g.lineTo(cx + k * 0.4, cy - k * 0.4); g.lineTo(cx + k * 1.6, cy); g.lineTo(cx + k * 0.4, cy + k * 0.4); g.lineTo(cx, cy + k * 1.6); g.lineTo(cx - k * 0.4, cy + k * 0.4); g.lineTo(cx - k * 1.6, cy); g.lineTo(cx - k * 0.4, cy - k * 0.4); g.closePath(); g.fill();
+    const t = performance.now() / 1000, ph = x * 0.013 + y * 0.009; // ogni cella è sfasata
+    g.save(); g.beginPath(); g.rect(x + 1, y + 1, s - 2, s - 2); g.clip();
+    if (diamond) { g.fillStyle = 'hsla(' + (185 + 45 * Math.sin(t * 1.6 + ph * 5)) + ',100%,80%,0.22)'; g.fillRect(x, y, s, s); }
+    else { g.fillStyle = 'rgba(255,236,140,' + (0.08 + 0.1 * Math.sin(t * 3 + ph * 6)) + ')'; g.fillRect(x, y, s, s); }
+    const p = ((t * (diamond ? 0.9 : 0.6) + ph) % 2.2) - 0.6, bx = x + p * s * 2 - s * 0.5, w = s * (diamond ? 0.3 : 0.22);
+    g.fillStyle = 'rgba(255,255,255,' + (diamond ? 0.6 : 0.45) + ')';
+    g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + w, y); g.lineTo(bx + w - s * 0.5, y + s); g.lineTo(bx - s * 0.5, y + s); g.closePath(); g.fill();
+    g.restore();
+    const star = (cx, cy, k, a) => {
+      g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.beginPath();
+      g.moveTo(cx, cy - k * 1.6); g.lineTo(cx + k * 0.4, cy - k * 0.4); g.lineTo(cx + k * 1.6, cy); g.lineTo(cx + k * 0.4, cy + k * 0.4);
+      g.lineTo(cx, cy + k * 1.6); g.lineTo(cx - k * 0.4, cy + k * 0.4); g.lineTo(cx - k * 1.6, cy); g.lineTo(cx - k * 0.4, cy - k * 0.4); g.closePath(); g.fill();
+    };
+    const a1 = Math.max(0, Math.sin(t * 3.2 + ph * 9)), k = s * (diamond ? 0.15 : 0.11);
+    star(x + s * 0.68, y + s * 0.3, k * (0.5 + a1), 0.35 + 0.6 * a1);
+    if (diamond) { const a2 = Math.max(0, Math.sin(t * 4.1 + ph * 7 + 2)); star(x + s * 0.3, y + s * 0.68, k * 0.8 * (0.5 + a2), 0.3 + 0.6 * a2); }
   }
   // Blocco "tridimensionale": faccia centrale + 4 bordi smussati chiari/scuri + riflesso.
   function mix(hex, to, t) {
