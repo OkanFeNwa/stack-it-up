@@ -8,6 +8,8 @@
     skillBomb: { icon: 'crosshair' },
     skillGold: { icon: 'star' },
     skillTurbo: { icon: 'zap' },
+    skillLaser: { icon: 'laser' },
+    skillRain: { icon: 'rain' },
   };
 
   function load() {
@@ -21,7 +23,7 @@
   const tr = (k) => T.t(S.lang, k);
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
-  let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0;
+  let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
   let homeOpen = true, setOpen = false;
   const paused = () => homeOpen || setOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
@@ -220,6 +222,14 @@
         if (S.settings.effects && fx.parts.length < 150) for (let i = 0; i < 3; i++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 5, t: 0.6, c: ['#ff9f43', '#ffd23f', '#fff'][i] });
       }
     }
+    for (let k = 0; k < T.chainCount(S); k++) { // Catena TNT: mini-esplosioni subito fuori dal cerchio
+      const a = Math.random() * Math.PI * 2, ex = Math.round(cx + Math.cos(a) * (r + 0.5)), ey = Math.round(cy + Math.sin(a) * (r + 0.5));
+      for (let y = ey - 1; y <= ey + 1; y++) for (let x = ex - 1; x <= ex + 1; x++) {
+        if (y < 0 || x < 0 || y >= board.h || x >= board.w || !board.cells[y][x]) continue;
+        board.cells[y][x] = 0; n++;
+        if (S.settings.effects && fx.parts.length < 150) for (let i = 0; i < 2; i++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 5, t: 0.6, c: ['#ff5c5c', '#ffd23f'][i] });
+      }
+    }
     sfx('skill'); shake();
     const pts = T.scoreForBlocks(S, n);
     if (pts) { S.points += pts; S.earned += pts; if (S.settings.effects && fx.floats.length < 12) fx.floats.push({ x: cx + 0.5, y: cy, t: 0.9, s: '+' + T.fmt(pts) }); }
@@ -239,6 +249,24 @@
         board.cells[y][x] = Math.random() < T.diamondChance(S) ? T.DIAMOND : T.GOLD;
         if (S.settings.effects) for (let k = 0; k < 4 && fx.parts.length < 150; k++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, t: 0.6, c: '#fff6a8' });
       }
+    }
+    if (id === 'skillLaser') { // cancella le righe più basse e le paga come completate
+      const r = T.clearBottom(board, T.laserRows(S));
+      if (!r.cleared) return;
+      board = r.board; reward(r.cleared, r.rows, r.mult);
+    }
+    if (id === 'skillRain') { // trasforma in oro le righe più alte della pila
+      const top = board.cells.findIndex((row) => row.some(Boolean));
+      if (top < 0) return;
+      let any = false;
+      for (let y = top; y < Math.min(board.h, top + T.rainRows(S)); y++) for (let x = 0; x < board.w; x++) {
+        const v = board.cells[y][x];
+        if (v && v < T.GOLD) {
+          board.cells[y][x] = Math.random() < T.diamondChance(S) ? T.DIAMOND : T.GOLD; any = true;
+          if (S.settings.effects && fx.parts.length < 150) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3, t: 0.6, c: '#fff6a8' });
+        }
+      }
+      if (!any) return;
     }
     cd[id] = T.skillCooldown(S, id); sfx('skill');
     if (id === 'skillTurbo') turbo = 8;
@@ -448,7 +476,7 @@
   let shopGrp = null;
   const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id))).concat(T.prestigeVisible(S) ? ['prestige'] : []); };
   const grpAffordable = (g) => {
-    if (g === 'prestige') return T.prestigeGain(S) >= 1 || T.PRESTIGE.some((u) => T.plvl(S, u.id) < u.max && (S.pp || 0) >= T.prestigeCost(u.id, T.plvl(S, u.id)));
+    if (g === 'prestige') return T.prestigeGain(S) >= 1 || T.PRESTIGE.some((u) => T.plvl(S, u.id) < u.max && !T.prestigeMissing(S, u.id).length && (S.pp || 0) >= T.prestigeCost(u.id, T.plvl(S, u.id)));
     const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && !(u.requires && !lv(u.requires)) && S.points >= T.cost(u.id, lv(u.id), S)); };
   function paintShopTabs() {
     const gs = grpsShown(); if (!gs.includes(shopGrp)) shopGrp = gs[0] || null;
@@ -512,15 +540,48 @@
       card.append(bar, el('small', 'gl', T.fmt(S.earned) + ' / ' + T.fmt(base)));
     }
     box.append(card);
+    box.append(prestigeTree());
+  }
+  // Albero: nodi in griglia (colonna, riga), linee dai requisiti; il nodo scelto mostra costo e requisiti sotto.
+  const PR_POS = { pBot: [2, 2], pStart: [2, 1], pFast: [2, 0], pIncome: [1, 2], pCost: [1, 3], pCost2: [0, 3], pBomb: [3, 1], pAuto: [4, 0], pLaser: [4, 1], pGold: [3, 3], pRain: [4, 3], pTurbo: [3, 4], pChain: [4, 4] };
+  const PR_W = 62, PR_H = 70;
+  let prSel = 'pBot';
+  function prestigeTree() {
+    const wrap = el('div', 'ptreewrap'), tree = el('div', 'ptree');
+    tree.style.width = 5 * PR_W + 'px'; tree.style.height = 5 * PR_H + 'px';
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', 5 * PR_W); svg.setAttribute('height', 5 * PR_H);
+    const ctr = (id) => [PR_POS[id][0] * PR_W + PR_W / 2, PR_POS[id][1] * PR_H + PR_H / 2];
     for (const u of T.PRESTIGE) {
-      const l = T.plvl(S, u.id), maxed = l >= u.max, c = T.prestigeCost(u.id, l);
-      const row = el('div', 'up gate'), name = el('div', '', tr('up_' + u.id));
-      name.append(el('small', '', tr('d_' + u.id) + (u.max > 1 ? ' · ' + tr('level') + ' ' + l : '')));
-      const b = el('button', '', maxed ? tr('max') : c + ' PP');
-      b.disabled = maxed || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed ? 1 : 0;
-      b.onclick = () => { const n = T.buyPrestige(S, u.id); if (!n) return; S = n; sfx('buy'); save(); lastKey = null; refreshLive(true); };
-      row.append(name, b); box.append(row);
+      if (u.id === 'pBot') continue;
+      for (const [from, need] of (u.req && u.req.length ? u.req : [['pBot', 1]])) {
+        const ln = document.createElementNS(ns, 'line'), [x1, y1] = ctr(from), [x2, y2] = ctr(u.id);
+        ln.setAttribute('x1', x1); ln.setAttribute('y1', y1); ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+        ln.setAttribute('class', T.plvl(S, from) >= need ? 'on' : '');
+        svg.append(ln);
+      }
     }
+    tree.append(svg);
+    for (const u of T.PRESTIGE) {
+      const l = T.plvl(S, u.id), maxed = l >= u.max, miss = T.prestigeMissing(S, u.id);
+      const n = el('button', 'pnode ' + (l ? 'owned' : miss.length ? 'locked' : 'avail') + (prSel === u.id ? ' sel' : ''));
+      n.style.left = PR_POS[u.id][0] * PR_W + 3 + 'px'; n.style.top = PR_POS[u.id][1] * PR_H + 5 + 'px';
+      n.append(el('span', '', tr('up_' + u.id)), el('small', '', miss.length && !l ? '🔒' : u.max > 1 ? l + '/' + u.max : l ? '✓' : T.prestigeCost(u.id, 0) + ' PP'));
+      n.onclick = () => { prSel = u.id; buildShop(); };
+      tree.append(n);
+    }
+    wrap.append(tree);
+    const u = T.PRESTIGE.find((x) => x.id === prSel) || T.PRESTIGE[0];
+    const l = T.plvl(S, u.id), maxed = l >= u.max, c = T.prestigeCost(u.id, l), miss = T.prestigeMissing(S, u.id);
+    const row = el('div', 'up gate'), name = el('div', '', tr('up_' + u.id));
+    name.append(el('small', '', tr('d_' + u.id) + (u.max > 1 ? ' · ' + tr('level') + ' ' + l : '')));
+    if (miss.length && !maxed) name.append(el('small', 'gl need', tr('pr_req') + ' ' + miss.map(([id, n]) => tr('up_' + id) + (T.PRESTIGE.find((x) => x.id === id).max > 1 ? ' ' + n : '')).join(', ')));
+    const b = el('button', '', maxed ? tr('max') : miss.length ? '🔒' : c + ' PP');
+    b.disabled = maxed || !!miss.length || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed || miss.length ? 1 : 0;
+    b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); lastKey = null; refreshLive(true); };
+    row.append(name, b);
+    const out = el('div'); out.append(wrap, row);
+    return out;
   }
   function doPrestige() {
     const n = T.prestige(S); if (!n) return;
@@ -817,6 +878,12 @@
       while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
       botAcc = Math.min(botAcc, 5); // niente accumulo infinito se il computer non regge
       fallEvery = bl.fallInterval / f;
+      if (T.plvl(S, 'pAuto') && (autoT -= dt) <= 0) { // Bot attiva abilità: ogni mezzo secondo controlla cosa usare
+        autoT = 0.5;
+        const top = board.cells.findIndex((row) => row.some(Boolean));
+        let plain = 0; board.cells.forEach((row) => row.forEach((v) => { if (v && v < T.GOLD) plain++; }));
+        for (const id of T.autoSkills(S, cd, top < 0 ? 0 : (board.h - top) / board.h, plain)) useSkill(id);
+      }
     }
     if (!gated()) { // nei passi bloccanti del tutorial il pezzo resta fermo
       fall += dt;

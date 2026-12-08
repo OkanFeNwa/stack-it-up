@@ -2,7 +2,7 @@
   // Tasti di default: due slot per azione (minuscolo, come e.key.toLowerCase()); null = libero.
   const DEFAULT_KEYS = {
     left: ['arrowleft', 'a'], right: ['arrowright', 'd'], rotate: ['arrowup', 'w'], soft: ['arrowdown', 's'], hard: [' ', 'enter'],
-    skillBomb: ['b', null], skillGold: ['g', null], skillTurbo: ['t', null],
+    skillBomb: ['b', null], skillGold: ['g', null], skillTurbo: ['t', null], skillLaser: ['l', null], skillRain: ['r', null],
   };
   const copyKeys = () => JSON.parse(JSON.stringify(DEFAULT_KEYS));
   const newState = () => ({
