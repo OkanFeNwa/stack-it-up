@@ -99,7 +99,9 @@ while (t < end) {
   if (process.env.PRESTIGE && U.prestigeGain(S) >= +process.env.PRESTIGE) { // rinasce e spende i PP (il più economico per primo)
     runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;
     Object.assign(S, U.prestige(S)); for (const k of Object.keys(stageOpen)) delete stageOpen[k];
-    for (let go = true; go;) { go = false; const o = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp).sort((a, b) => U.prestigeCost(a.id, U.plvl(S, a.id)) - U.prestigeCost(b.id, U.plvl(S, b.id)))[0]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
+    // PP: prima l'economia (bot, eredità, sconto, capitale, partenza veloce), poi il resto, sempre il più economico acquistabile
+    const ECON = ['pBot', 'pIncome', 'pCost', 'pStart', 'pFast', 'pCost2'];
+    for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const pool = ok.some((p) => ECON.includes(p.id)) ? ok.filter((p) => ECON.includes(p.id)) : ok; const o = pool.sort((a, b) => U.prestigeCost(a.id, U.plvl(S, a.id)) - U.prestigeCost(b.id, U.plvl(S, b.id)))[0]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
     board = C.newBoard(10, 20); queue = []; plan = null; applySize(); spawn();
   }
   if (firstPrestige === null && U.prestigeGain(S) >= 1) firstPrestige = t;
