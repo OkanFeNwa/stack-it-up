@@ -8,6 +8,7 @@
   const newState = () => ({
     points: 0, earned: 0, lines: 0, time: 0, pieces: 0, lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
+    pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
     settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, keys: copyKeys() },
   });
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
@@ -16,7 +17,7 @@
     // migrazione: vecchio default di "ruota" (Su + X) → nuovo default (Su + W), solo se non personalizzato
     const k = s.settings && s.settings.keys && s.settings.keys.rotate;
     if (k && k[0] === 'arrowup' && k[1] === 'x') s = { ...s, settings: { ...s.settings, keys: { ...s.settings.keys, rotate: ['arrowup', 'w'] } } };
-    return { ...d, ...s, lv: { ...s.lv }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
+    return { ...d, ...s, lv: { ...s.lv }, plv: { ...s.plv }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
   };
   const serialize = (s) => JSON.stringify({ version: 1, state: s });
 
@@ -28,6 +29,7 @@
     if (typeof s.points !== 'number' || !Number.isFinite(s.points) || typeof s.lv !== 'object' || !s.lv)
       return { ok: false, error: 'shape' };
     for (const v of Object.values(s.lv)) if (!Number.isInteger(v) || v < 0) return { ok: false, error: 'shape' };
+    if (s.plv) for (const v of Object.values(s.plv)) if (!Number.isInteger(v) || v < 0) return { ok: false, error: 'shape' };
     return { ok: true, state: s };
   }
 

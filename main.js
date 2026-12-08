@@ -446,8 +446,10 @@
   // Toccare la scheda attiva chiude/apre il pannello; toccarne un'altra la mostra. Stato salvato.
   const shopIsOpen = () => (S.settings.shopOpen === undefined ? innerWidth >= 1100 : !!S.settings.shopOpen);
   let shopGrp = null;
-  const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id))); };
-  const grpAffordable = (g) => { const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && !(u.requires && !lv(u.requires)) && S.points >= T.cost(u.id, lv(u.id))); };
+  const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id))).concat(T.prestigeVisible(S) ? ['prestige'] : []); };
+  const grpAffordable = (g) => {
+    if (g === 'prestige') return T.prestigeGain(S) >= 1 || T.PRESTIGE.some((u) => T.plvl(S, u.id) < u.max && (S.pp || 0) >= T.prestigeCost(u.id, T.plvl(S, u.id)));
+    const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && !(u.requires && !lv(u.requires)) && S.points >= T.cost(u.id, lv(u.id), S)); };
   function paintShopTabs() {
     const gs = grpsShown(); if (!gs.includes(shopGrp)) shopGrp = gs[0] || null;
     const open = !$('side').classList.contains('collapsed');
@@ -473,6 +475,7 @@
     const box = $('ups'); box.replaceChildren();
     const view = T.shopView(S);
     paintShopTabs();
+    if (shopGrp === 'prestige') { buildPrestige(box); return; }
     for (const g of T.GROUPS) {
       if (g !== shopGrp) continue;
       const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
@@ -489,8 +492,45 @@
       }
     }
   }
+  // ---------- prestigio ----------
+  let prAsk = false;
+  function buildPrestige(box) {
+    const gain = T.prestigeGain(S), base = T.PRESTIGE_BASE;
+    const info = el('div', 'prinfo');
+    info.append(el('div', '', tr('pr_pp') + ': '), el('b', '', T.fmt(S.pp || 0)), el('span', 'dim', ' · ' + tr('pr_mult') + ' ×' + (Math.round(T.globalMult(S) * 100) / 100)));
+    box.append(info);
+    const card = el('div', 'up gate prcard');
+    if (gain >= 1) {
+      card.append(el('div', '', tr('pr_btn').replace('{n}', gain)));
+      const go = el('button', prAsk ? '' : 'primary', prAsk ? tr('pr_yes') : tr('pr_go'));
+      go.onclick = () => { if (!prAsk) { prAsk = true; buildShop(); return; } doPrestige(); };
+      card.append(go);
+      if (prAsk) { const no = el('button', '', tr('cancel')); no.onclick = () => { prAsk = false; buildShop(); }; card.append(no); card.append(el('small', 'gl', tr('pr_warn'))); }
+    } else {
+      card.append(el('div', '', tr('pr_need').replace('{n}', T.fmt(base))));
+      const bar = el('div', 'bar'), fill = el('i'); fill.style.width = Math.min(100, 100 * S.earned / base) + '%'; bar.append(fill);
+      card.append(bar, el('small', 'gl', T.fmt(S.earned) + ' / ' + T.fmt(base)));
+    }
+    box.append(card);
+    for (const u of T.PRESTIGE) {
+      const l = T.plvl(S, u.id), maxed = l >= u.max, c = T.prestigeCost(u.id, l);
+      const row = el('div', 'up gate'), name = el('div', '', tr('up_' + u.id));
+      name.append(el('small', '', tr('d_' + u.id) + (u.max > 1 ? ' · ' + tr('level') + ' ' + l : '')));
+      const b = el('button', '', maxed ? tr('max') : c + ' PP');
+      b.disabled = maxed || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed ? 1 : 0;
+      b.onclick = () => { const n = T.buyPrestige(S, u.id); if (!n) return; S = n; sfx('buy'); save(); lastKey = null; refreshLive(true); };
+      row.append(name, b); box.append(row);
+    }
+  }
+  function doPrestige() {
+    const n = T.prestige(S); if (!n) return;
+    const gain = n.pp - (S.pp || 0);
+    S = G.sync(n); prAsk = false; shopGrp = 'bot';
+    board = null; piece = null; queue = []; plan = null; botAcc = 0; turbo = 0; for (const k in cd) cd[k] = 0;
+    applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); say('pr_done'); $('msg').textContent = tr('pr_done').replace('{n}', gain);
+  }
   function upRow(u) {
-    const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l);
+    const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l, S);
     const row = el('div', 'up'), name = el('div', '', tr('up_' + u.id));
     if (u.max > 1) name.append(el('small', '', tr('level') + ' ' + l));
     const b = el('button', S.mascot === 2 && u.id === 'botUnlock' ? 'pulse' : '', maxed ? tr('max') : T.fmt(c));
@@ -556,7 +596,7 @@
   for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.style.setProperty('--a', i * 30 + 'deg'); s.style.setProperty('--d', (90 + (i % 3) * 25) + 'px'); $('sparks').append(s); }
   // testo del fumetto: il saluto ha più pagine; il messaggio sul bot cambia in base ai punti
   let mascotPage = 0, bubbleTimer = null;
-  const botCost = () => T.cost('botUnlock', 0);
+  const botCost = () => T.cost('botUnlock', 0, S);
   const canBuyBot = () => S.points >= botCost();
   function mascotText(msg) {
     if (msg.id === 'hi') return tr(mascotPage === 0 ? 'mascot_hi' : 'mascot_hi' + (mascotPage + 1));
@@ -619,11 +659,11 @@
   let lastKey = null;
   function refreshLive(force) {
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
-    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.ids.join('') + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
+    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.ids.join('') + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted + '|' + (T.prestigeVisible(S) ? Math.floor(100 * S.earned / T.PRESTIGE_BASE) + ',' + (S.pp || 0) + ',' + T.prestigeGain(S) : '');
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
     syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
-    for (const b of $('ups').querySelectorAll('button')) b.disabled = b.dataset.max === '1' || S.points < +b.dataset.cost;
+    for (const b of $('ups').querySelectorAll('button')) { if (b.dataset.cost === undefined) continue; b.disabled = b.dataset.max === '1' || (b.dataset.cur === 'pp' ? (S.pp || 0) : S.points) < +b.dataset.cost; }
     for (const b of $('shopTabs').children) b.classList.toggle('alert', grpAffordable(b.dataset.g)); // pallino: c'è qualcosa da comprare
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;

@@ -38,13 +38,16 @@
   const find = (id) => UPGRADES.find((u) => u.id === id);
   const lvl = (s, id) => (s.lv && s.lv[id]) || 0;
 
-  const cost = (id, level) => { const u = find(id); return Math.round(u.baseCost * Math.pow(u.growth, level) * (1 + (u.ramp || 0) * level)); };
+  const plvl = (s, id) => (s && s.plv && s.plv[id]) || 0;
+  // Sconto permanente del prestigio: -4% a livello (mai sotto il 60%).
+  const discount = (s) => Math.max(0.6, 1 - 0.04 * plvl(s, 'pCost'));
+  const cost = (id, level, s) => { const u = find(id); return Math.max(1, Math.round(u.baseCost * Math.pow(u.growth, level) * (1 + (u.ramp || 0) * level) * discount(s))); };
 
   function buy(s, id) {
     const u = find(id), l = lvl(s, id);
     if (!u || l >= u.max) return null;
     if (u.requires && !lvl(s, u.requires)) return null;
-    const c = cost(id, l);
+    const c = cost(id, l, s);
     if (!(s.points >= c)) return null;
     return { ...s, points: s.points - c, lv: { ...s.lv, [id]: l + 1 } };
   }
@@ -67,7 +70,7 @@
   }
 
   // 1 linea = 10; 4 linee = 160 (cresce col quadrato).
-  const scoreMult = (s) => (1 + 0.5 * lvl(s, 'blockValue')) * (1 + 0.25 * lvl(s, 'lineMult'));
+  const scoreMult = (s) => (1 + 0.5 * lvl(s, 'blockValue')) * (1 + 0.25 * lvl(s, 'lineMult')) * globalMult(s);
   const scoreForClear = (s, lines) => Math.round(lines * lines * 10 * scoreMult(s));
   const scoreForBlocks = (s, n) => Math.max(n ? 1 : 0, Math.round(n * 0.5 * scoreMult(s))); // la bomba paga poco
 
@@ -87,6 +90,37 @@
   const turboMult = (s) => 2 + 0.75 * Math.max(0, lvl(s, 'skillTurbo') - 1); // 2x ... 5x
   const skillCooldown = (s, id) => (id === 'skillBomb' ? bombCooldown(s) : 90);
 
+  // ---------- Prestigio ----------
+  // Si "rinasce": punti, upgrade e campo si azzerano; restano i punti prestigio (PP) e i loro upgrade.
+  const PRESTIGE_BASE = 600000; // punti guadagnati in una partita per ottenere 1 PP (poi cresce con la radice)
+  const PRESTIGE = [
+    { id: 'pIncome', baseCost: 1, growth: 1.45, max: 25 },  // +20% punti a livello
+    { id: 'pCost', baseCost: 2, growth: 1.7, max: 10 },     // -4% costi a livello
+    { id: 'pStart', baseCost: 2, growth: 2, max: 5 },       // capitale iniziale
+    { id: 'pBot', baseCost: 3, growth: 1, max: 1 },         // si parte già col bot
+  ];
+  const pfind = (id) => PRESTIGE.find((u) => u.id === id);
+  const prestigeGain = (s) => Math.floor(Math.sqrt((s.earned || 0) / PRESTIGE_BASE));
+  const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.2 * plvl(s, 'pIncome')); // bonus permanente
+  const prestigeCost = (id, level) => Math.ceil(pfind(id).baseCost * Math.pow(pfind(id).growth, level));
+  const startPoints = (s) => (plvl(s, 'pStart') ? 200 * Math.pow(4, plvl(s, 'pStart') - 1) : 0);
+  const prestigeVisible = (s) => (s.ppTotal || 0) > 0 || (s.earned || 0) >= PRESTIGE_BASE * 0.05;
+  function buyPrestige(s, id) {
+    const u = pfind(id), l = plvl(s, id);
+    if (!u || l >= u.max) return null;
+    const c = prestigeCost(id, l);
+    if (!((s.pp || 0) >= c)) return null;
+    return { ...s, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
+  }
+  function prestige(s) {
+    const gain = prestigeGain(s);
+    if (gain < 1) return null;
+    const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, lv: {} };
+    next.points = startPoints(next);
+    if (plvl(next, 'pBot')) next.lv = { botUnlock: 1 };
+    return next;
+  }
+
   const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
   function fmt(n) {
     if (!Number.isFinite(n)) return '∞';
@@ -96,7 +130,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { UPGRADES, STAGES, GROUPS, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, prestigeGain, globalMult, prestigeCost, prestigeVisible, buyPrestige, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

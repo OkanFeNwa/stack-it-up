@@ -30,3 +30,8 @@ test('migrazione: vecchio default di ruota (Su+X) passa a Su+W, un tasto persona
   const mine = S.hydrate({ points: 0, lv: {}, settings: { keys: { ...S.DEFAULT_KEYS, rotate: ['k', null] } } });
   assert.deepEqual(mine.settings.keys.rotate, ['k', null]);
 });
+test('salvataggi vecchi ricevono i campi del prestigio', () => {
+  const s = S.hydrate({ points: 1, lv: {} });
+  assert.equal(s.pp, 0); assert.equal(s.ppTotal, 0); assert.deepEqual(s.plv, {}); assert.equal(s.prestiges, 0);
+  assert.equal(S.deserialize(JSON.stringify({ version: 1, state: { points: 1, lv: {}, plv: { pBot: -1 } } })).ok, false);
+});

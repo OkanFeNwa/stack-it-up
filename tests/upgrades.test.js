@@ -59,3 +59,27 @@ test('il bot al livello 0 è lento e sbaglia spesso', () => {
   const l = U.botLevel(st(0));
   assert.ok(l.actionsPerSec <= 3 && l.noise >= 0.2 && l.fallInterval >= 0.5);
 });
+test('prestigio: guadagno a radice, rinascita azzera la partita e tiene i PP', () => {
+  const s = { points: 5, earned: U.PRESTIGE_BASE * 4, lines: 9, time: 99, lv: { botUnlock: 1, botSpeed: 7 }, pp: 0, ppTotal: 0, plv: {} };
+  assert.equal(U.prestigeGain({ ...s, earned: U.PRESTIGE_BASE - 1 }), 0);
+  assert.equal(U.prestige({ ...s, earned: 10 }), null); // troppo presto
+  const n = U.prestige(s);
+  assert.equal(n.pp, 2); assert.equal(n.ppTotal, 2); assert.equal(n.prestiges, 1);
+  assert.deepEqual(n.lv, {}); assert.equal(n.earned, 0); assert.equal(n.points, 0); assert.equal(n.time, 0);
+});
+test('prestigio: bonus punti, sconto sui costi, capitale e bot ereditati', () => {
+  const base = { lv: { blockValue: 0 }, plv: {}, ppTotal: 0 };
+  const rich = { ...base, ppTotal: 4, plv: { pIncome: 5, pCost: 5 } };
+  assert.ok(U.scoreForClear(rich, 1) > U.scoreForClear(base, 1) * 3);          // (1+0.6)*(1+1) = 3.2x
+  assert.ok(U.cost('botSpeed', 0, rich) < U.cost('botSpeed', 0, base));        // -20%
+  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 99 } }), Math.round(30 * 0.6)); // sconto al massimo 40%
+  const n = U.prestige({ earned: U.PRESTIGE_BASE, lv: { x: 1 }, pp: 0, ppTotal: 0, plv: { pBot: 1, pStart: 2 } });
+  assert.equal(n.lv.botUnlock, 1); assert.equal(n.points, 800);                // 200 * 4^(2-1)
+});
+test('upgrade del prestigio: si pagano in PP', () => {
+  assert.equal(U.buyPrestige({ pp: 0, plv: {} }, 'pIncome'), null);
+  const n = U.buyPrestige({ pp: 3, plv: {} }, 'pIncome');
+  assert.equal(n.pp, 2); assert.equal(n.plv.pIncome, 1);
+  assert.equal(U.buyPrestige({ pp: 99, plv: { pBot: 1 } }, 'pBot'), null);    // già al massimo
+  assert.ok(!U.prestigeVisible({ earned: 0, ppTotal: 0 })); assert.ok(U.prestigeVisible({ earned: 0, ppTotal: 1 }));
+});

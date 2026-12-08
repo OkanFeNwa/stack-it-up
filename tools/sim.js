@@ -8,7 +8,7 @@ let seed = +process.argv[3] || 1;
 const rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; // riproducibile
 
 const MANUAL_LINE_EVERY = 12;  // secondi per riga completata a mano, prima del bot (stima di un giocatore medio)
-const S = { points: 0, earned: 0, lv: {}, pieces: 0 };
+const S = { points: 0, earned: 0, lv: {}, pieces: 0, pp: 0, ppTotal: 0, plv: {} };
 const lv = (id) => S.lv[id] || 0;
 const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') });
 
@@ -25,7 +25,7 @@ function overflow() {
   S.points = Math.max(0, S.points - 2 * U.scoreForClear(S, 1)); overflows++;
   piece = { type: queue.shift() || rnd(), rot: 0, x: Math.floor(board.w / 2) - 1, y: 0 };
 }
-let overflows = 0, linesTotal = 0;
+let overflows = 0, linesTotal = 0, firstPrestige = null, runStart = 0; const runs = [];
 function place() {
   piece.y = C.dropY(board, piece);
   const r = C.lock(board, piece); board = r.board;
@@ -58,12 +58,12 @@ function tryBuy() {
     // il giocatore segue la barra: finché manca la soglia per la tappa successiva, risparmia per quell'upgrade
     // (politica) compra la più economica; se può permettersi l'upgrade che riempie la barra, prende quello
     if (!opts.length) return;
-    opts.sort((a, b) => U.cost(a.id, lv(a.id)) - U.cost(b.id, lv(b.id)));
+    opts.sort((a, b) => U.cost(a.id, lv(a.id), S) - U.cost(b.id, lv(b.id), S));
     if (process.env.GATE && v.teaser && v.teaser.have < v.teaser.need) opts = opts.filter((u) => u.id === v.teaser.from); // GATE=1: risparmia solo per la soglia
     if (!opts.length) return;
     const gate = v.teaser && v.teaser.have < v.teaser.need && opts.find((u) => u.id === v.teaser.from);
-    if (gate && S.points >= U.cost(gate.id, lv(gate.id))) opts = [gate];
-    const u = opts[0], c = U.cost(u.id, lv(u.id));
+    if (gate && S.points >= U.cost(gate.id, lv(gate.id), S)) opts = [gate];
+    const u = opts[0], c = U.cost(u.id, lv(u.id), S);
     if (S.points < c) return;
     const n = U.buy(S, u.id); if (!n) return;
     Object.assign(S, n); applySize();
@@ -76,7 +76,7 @@ function tryBuy() {
 const fixed = process.argv.slice(4).filter((a) => a.includes('='));
 if (fixed.length) { S.lv.botUnlock = 1; for (const a of fixed) { const [k, v] = a.split('='); S.lv[{ speed: 'botSpeed', intel: 'botIntel', look: 'lookahead', w: 'boardW', h: 'boardH', bv: 'blockValue', lm: 'lineMult' }[k] || k] = +v; } applySize(); }
 spawn();
-const dt = 0.02, end = HOURS * 3600; let manualAcc = 0, nextReport = 600;
+const dt = 0.05, end = HOURS * 3600; let manualAcc = 0, nextReport = 600;
 const rate = [];
 let lastPts = 0, lastT = 0;
 while (t < end) {
@@ -96,6 +96,13 @@ while (t < end) {
     }
   }
   if (!fixed.length) tryBuy();
+  if (process.env.PRESTIGE && U.prestigeGain(S) >= +process.env.PRESTIGE) { // rinasce e spende i PP (il più economico per primo)
+    runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;
+    Object.assign(S, U.prestige(S)); for (const k of Object.keys(stageOpen)) delete stageOpen[k];
+    for (let go = true; go;) { go = false; const o = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp).sort((a, b) => U.prestigeCost(a.id, U.plvl(S, a.id)) - U.prestigeCost(b.id, U.plvl(S, b.id)))[0]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
+    board = C.newBoard(10, 20); queue = []; plan = null; applySize(); spawn();
+  }
+  if (firstPrestige === null && U.prestigeGain(S) >= 1) firstPrestige = t;
   if (t >= nextReport) {
     const dts = t - lastT, dp = S.earned - lastPts;
     rate.push([t, dp / dts]); lastPts = S.earned; lastT = t; nextReport += 600;
@@ -108,4 +115,6 @@ console.log('--- tappe sbloccate ---');
 U.STAGES.forEach((st, i) => console.log(String(i).padStart(2), st.ids.join('+').padEnd(26), stageOpen[i] === undefined ? '—' : mm(stageOpen[i])));
 console.log('--- guadagno medio ogni 10 minuti (punti/s) ---');
 for (const [tt, r] of rate) console.log(mm(tt), r.toFixed(2), '/s');
+console.log('prestigio disponibile (gain>=1) dopo', firstPrestige === null ? '—' : mm(firstPrestige));
+console.log('partite concluse (durata, punti, PP):', runs.map((r) => mm(r[0]).trim() + '/' + U.fmt(r[1]) + '/' + r[2]).join('  '));
 console.log('righe totali', linesTotal, 'overflow', overflows, 'livelli finali', JSON.stringify(S.lv));
