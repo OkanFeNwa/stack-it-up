@@ -92,6 +92,7 @@
 
   /* overlay: pagina iniziale e impostazioni */
   .overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(8,9,18,.92); }
+  #ptree { z-index:35; } #ptree .card { padding:18px; width:min(380px, 94vw); max-height:94vh; overflow:auto; }
   #home { z-index:30; background:var(--bg); } #settings { z-index:40; }
   #homebg { position:absolute; inset:0; width:100%; height:100%; opacity:.5; }
   .card { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:26px 30px; min-width:300px; max-width:92vw; box-shadow:0 12px 40px rgba(0,0,0,.5); }
@@ -318,6 +319,14 @@
       <input type="file" id="file" accept=".json,application/json" hidden>
     </section>
     <div class="row foot"><button id="pHome"></button><button id="setBack" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
+  </div>
+</div>
+
+<div id="ptree" class="overlay" hidden>
+  <div class="card">
+    <h2 id="ptreeTitle"></h2><div id="ptreePP" class="prinfo"></div>
+    <div id="ptreeBody"></div>
+    <div class="row foot"><button id="ptreeClose" class="primary" style="padding:6px 18px;font-size:15px"></button></div>
   </div>
 </div>
 

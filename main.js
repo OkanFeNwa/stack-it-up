@@ -24,8 +24,8 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false;
-  const paused = () => homeOpen || setOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
+  let homeOpen = true, setOpen = false, treeOpen = false;
+  const paused = () => homeOpen || setOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
   const mascotBlocks = () => !!(curMsg && curMsg.ok && !$('mascot').hidden);
@@ -540,7 +540,6 @@
       card.append(bar, el('small', 'gl', T.fmt(S.earned) + ' / ' + T.fmt(base)));
     }
     box.append(card);
-    box.append(prestigeTree());
   }
   // Albero: nodi in griglia (colonna, riga), linee dai requisiti; il nodo scelto mostra costo e requisiti sotto.
   const PR_POS = { pBot: [2, 2], pStart: [2, 1], pFast: [2, 0], pIncome: [1, 2], pCost: [1, 3], pCost2: [0, 3], pBomb: [3, 1], pAuto: [4, 0], pLaser: [4, 1], pGold: [3, 3], pRain: [4, 3], pTurbo: [3, 4], pChain: [4, 4] };
@@ -567,7 +566,7 @@
       const n = el('button', 'pnode ' + (l ? 'owned' : miss.length ? 'locked' : 'avail') + (prSel === u.id ? ' sel' : ''));
       n.style.left = PR_POS[u.id][0] * PR_W + 3 + 'px'; n.style.top = PR_POS[u.id][1] * PR_H + 5 + 'px';
       n.append(el('span', '', tr('up_' + u.id)), el('small', '', miss.length && !l ? '🔒' : u.max > 1 ? l + '/' + u.max : l ? '✓' : T.prestigeCost(u.id, 0) + ' PP'));
-      n.onclick = () => { prSel = u.id; buildShop(); };
+      n.onclick = () => { prSel = u.id; renderTree(); };
       tree.append(n);
     }
     wrap.append(tree);
@@ -578,17 +577,25 @@
     if (miss.length && !maxed) name.append(el('small', 'gl need', tr('pr_req') + ' ' + miss.map(([id, n]) => tr('up_' + id) + (T.PRESTIGE.find((x) => x.id === id).max > 1 ? ' ' + n : '')).join(', ')));
     const b = el('button', '', maxed ? tr('max') : miss.length ? '🔒' : c + ' PP');
     b.disabled = maxed || !!miss.length || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed || miss.length ? 1 : 0;
-    b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); lastKey = null; refreshLive(true); };
+    b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); };
     row.append(name, b);
     const out = el('div'); out.append(wrap, row);
     return out;
   }
+  // L'albero vive in una finestra sua, che si apre solo subito dopo la rinascita.
+  function renderTree() {
+    $('ptreeTitle').textContent = tr('pr_tree'); $('ptreeClose').textContent = tr('pr_close');
+    const info = $('ptreePP'); info.replaceChildren(el('span', '', tr('pr_pp') + ': '), el('b', '', T.fmt(S.pp || 0)));
+    $('ptreeBody').replaceChildren(prestigeTree());
+  }
+  function openTree() { treeOpen = true; $('ptree').hidden = false; prSel = 'pBot'; renderTree(); }
+  function closeTree() { treeOpen = false; $('ptree').hidden = true; save(); lastKey = null; refreshLive(true); last = performance.now(); }
   function doPrestige() {
     const n = T.prestige(S); if (!n) return;
     const gain = n.pp - (S.pp || 0);
     S = G.sync(n); prAsk = false; shopGrp = 'bot';
     board = null; piece = null; queue = []; plan = null; botAcc = 0; turbo = 0; for (const k in cd) cd[k] = 0;
-    applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); say('pr_done'); $('msg').textContent = tr('pr_done').replace('{n}', gain);
+    applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); $('msg').textContent = tr('pr_done').replace('{n}', gain); openTree();
   }
   function upRow(u) {
     const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l, S);
@@ -746,6 +753,7 @@
   $('gear').onclick = $('homeSettings').onclick = openSettings;
   $('pHome').onclick = () => { closeSettings(); openHome(); };
   $('setBack').onclick = closeSettings;
+  $('ptreeClose').onclick = closeTree;
   $('hintSkip').onclick = skipTutorial;
   $('tutReplay').onclick = () => { S = { ...S, tut: 0 }; save(); closeSettings(); closeHome(); };
   $('mute').onclick = () => { S.muted = !S.muted; save(); buildStatic(); };
@@ -828,6 +836,7 @@
       else { setKey(rebind, k); rebind = null; }
       buildControls(); renderHint(); buildSkills(); return;
     }
+    if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
       if (setOpen) { closeSettings(); e.preventDefault(); return; }
       if (!paused() && !(k === 'escape' && G.tutStep(S))) { openSettings(); e.preventDefault(); return; }
