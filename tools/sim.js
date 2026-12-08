@@ -25,9 +25,41 @@ function overflow() {
   S.points = Math.max(0, S.points - 2 * U.scoreForClear(S, 1)); overflows++;
   piece = { type: queue.shift() || rnd(), rot: 0, x: Math.floor(board.w / 2) - 1, y: 0 };
 }
+// ---- abilità: col nodo pAuto il bot le usa da solo (NOSKILLS=1 per spegnerle e confrontare)
+let turbo = 0, autoT = 0, cd = {};
+function useSkill(id) {
+  if (!lv(id) || (cd[id] || 0) > 0) return;
+  if (id === 'skillBomb') { if (queue[0] === 'B') return; queue[0] = 'B'; }
+  if (id === 'skillGold') {
+    const cells = []; board.cells.forEach((row, y) => row.forEach((v, x) => { if (v && v < C.GOLD) cells.push([x, y]); }));
+    if (!cells.length) return;
+    for (let i = 0; i < U.goldBlocks(S) && cells.length; i++) { const [x, y] = cells.splice(Math.floor(rng() * cells.length), 1)[0]; board.cells[y][x] = rng() < U.diamondChance(S) ? C.DIAMOND : C.GOLD; }
+  }
+  if (id === 'skillLaser') {
+    const r = C.clearBottom(board, U.laserRows(S)); if (!r.cleared) return;
+    board = r.board; const pts = Math.round(U.scoreForClear(S, r.cleared) * r.mult); S.points += pts; S.earned += pts; linesTotal += r.cleared;
+  }
+  if (id === 'skillRain') {
+    const top = board.cells.findIndex((row) => row.some(Boolean)); if (top < 0) return;
+    let any = false;
+    for (let y = top; y < Math.min(board.h, top + U.rainRows(S)); y++) for (let x = 0; x < board.w; x++) { const v = board.cells[y][x]; if (v && v < C.GOLD) { board.cells[y][x] = rng() < U.diamondChance(S) ? C.DIAMOND : C.GOLD; any = true; } }
+    if (!any) return;
+  }
+  cd[id] = U.skillCooldown(S, id); skillUses[id] = (skillUses[id] || 0) + 1;
+  if (id === 'skillTurbo') turbo = 8;
+}
+function explode() {
+  const r = U.bombRadius(S), cx = piece.x, cy = piece.y; let n = 0;
+  const boom = (x0, y0, rad) => { for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x] && Math.hypot(x - x0, y - y0) <= rad) { board.cells[y][x] = 0; n++; } };
+  boom(cx, cy, r);
+  for (let k = 0; k < U.chainCount(S); k++) { const a = rng() * Math.PI * 2; boom(Math.round(cx + Math.cos(a) * (r + 0.5)), Math.round(cy + Math.sin(a) * (r + 0.5)), 1.5); }
+  const pts = U.scoreForBlocks(S, n); S.points += pts; S.earned += pts;
+}
+const skillUses = {};
 let overflows = 0, linesTotal = 0, firstPrestige = null, runStart = 0; const runs = [];
 function place() {
   piece.y = C.dropY(board, piece);
+  if (piece.type === 'B') { explode(); S.pieces++; spawn(); return; }
   const r = C.lock(board, piece); board = r.board;
   if (r.cleared) { const pts = Math.round(U.scoreForClear(S, r.cleared) * r.mult); S.points += pts; S.earned += pts; linesTotal += r.cleared; }
   S.pieces++; spawn();
@@ -86,19 +118,25 @@ while (t < end) {
     if (manualAcc >= MANUAL_LINE_EVERY) { manualAcc = 0; const p = U.scoreForClear(S, 1); S.points += p; S.earned += p; linesTotal++; }
   } else {
     const bl = U.botLevel(S);
-    botAcc += dt * bl.actionsPerSec; let n = 0;
+    turbo = Math.max(0, turbo - dt); for (const k in cd) cd[k] = Math.max(0, cd[k] - dt);
+    if (!process.env.NOSKILLS && U.plvl(S, 'pAuto') && (autoT -= dt) <= 0) {
+      autoT = 0.5; const top = board.cells.findIndex((row) => row.some(Boolean)); let plain = 0; board.cells.forEach((row) => row.forEach((v) => { if (v && v < C.GOLD) plain++; }));
+      for (const id of U.autoSkills(S, cd, top < 0 ? 0 : (board.h - top) / board.h, plain)) useSkill(id);
+    }
+    const f = turbo > 0 ? U.turboMult(S) : 1;
+    botAcc += dt * bl.actionsPerSec * f; let n = 0;
     while (botAcc >= 1 && n++ < 400) { botAct(); botAcc--; }
     botAcc = Math.min(botAcc, 5);
     fall += dt;
-    for (let k = 0; fall >= bl.fallInterval && k < 4; k++) {
-      fall -= bl.fallInterval; const q = { ...piece, y: piece.y + 1 };
+    for (let k = 0; fall >= bl.fallInterval / f && k < 4; k++) {
+      fall -= bl.fallInterval / f; const q = { ...piece, y: piece.y + 1 };
       if (C.collides(board, q)) { place(); fall = 0; } else piece = q;
     }
   }
   if (!fixed.length) tryBuy();
   if (process.env.PRESTIGE && U.prestigeGain(S) >= +process.env.PRESTIGE) { // rinasce e spende i PP (il più economico per primo)
     runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;
-    Object.assign(S, U.prestige(S)); for (const k of Object.keys(stageOpen)) delete stageOpen[k];
+    Object.assign(S, U.prestige(S)); cd = {}; turbo = 0; for (const k of Object.keys(stageOpen)) delete stageOpen[k];
     // PP: prima l'economia (bot, eredità, sconto, capitale, partenza veloce), poi il resto, sempre il più economico acquistabile
     const ECON = ['pBot', 'pIncome', 'pCost', 'pStart', 'pFast', 'pCost2'];
     for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const pool = ok.some((p) => ECON.includes(p.id)) ? ok.filter((p) => ECON.includes(p.id)) : ok; const o = pool.sort((a, b) => U.prestigeCost(a.id, U.plvl(S, a.id)) - U.prestigeCost(b.id, U.plvl(S, b.id)))[0]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
@@ -119,4 +157,4 @@ console.log('--- guadagno medio ogni 10 minuti (punti/s) ---');
 for (const [tt, r] of rate) console.log(mm(tt), r.toFixed(2), '/s');
 console.log('prestigio disponibile (gain>=1) dopo', firstPrestige === null ? '—' : mm(firstPrestige));
 console.log('partite concluse (durata, punti, PP):', runs.map((r) => mm(r[0]).trim() + '/' + U.fmt(r[1]) + '/' + r[2]).join('  '));
-console.log('righe totali', linesTotal, 'overflow', overflows, 'livelli finali', JSON.stringify(S.lv));
+console.log('righe totali', linesTotal, 'overflow', overflows, 'abilità usate', JSON.stringify(skillUses), 'nodi PP', JSON.stringify(S.plv), 'livelli finali', JSON.stringify(S.lv));
