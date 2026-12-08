@@ -663,7 +663,7 @@
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  const syncTouch = () => { $('touch').hidden = homeOpen || botOn(); };
+  const syncTouch = () => { $('touch').hidden = homeOpen || botOn(); document.body.classList.toggle('tb', !$('touch').hidden); };
 
   // ---------- loop ----------
   let last = performance.now(), saveT = 0, uiT = 0;

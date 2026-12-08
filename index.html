@@ -236,7 +236,7 @@
   #shopTabs button.on::before { content:''; position:absolute; top:0; left:22%; right:22%; top:4px; height:3px; border-radius:3px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
   #side.collapsed #shopTabs button.on { color:var(--dim); } #side.collapsed #shopTabs button.on::before { opacity:0; }
   #shopTabs button.alert::after { content:''; position:absolute; top:50%; margin-top:-3px; left:calc(50% + 26px); width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); animation:pulse 1.4s infinite; }
-  @media (max-width: 899px), (pointer: coarse) { #side { bottom:90px; } }
+  @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
 </style>
 </head>
 <body>
