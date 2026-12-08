@@ -153,7 +153,7 @@ test('le abilità del prestigio si cumulano: ripartono a ogni rinascita e valgon
   assert.ok(U.prestigeMissing({ plv: { pBot: 1, pTurbo: 1, pCost: 6 } }, 'pChain').some(([id]) => id === 'pBomb')); // la Catena richiede la Bomba
 });
 
-test('albero: completarlo costa 24 PP (6-7 rinascite a 3-4 PP)', () => {
+test('albero: completarlo costa 19 PP (6 rinascite a 3-4 PP)', () => {
   const total = U.PRESTIGE.reduce((t, u) => { let c = 0; for (let l = 0; l < u.max; l++) c += U.prestigeCost(u.id, l); return t + c; }, 0);
-  assert.equal(total, 24);
+  assert.equal(total, 19);
 });

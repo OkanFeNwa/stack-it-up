@@ -116,19 +116,19 @@
   // Albero: `req` = [nodo, livello minimo] oltre al Bot permanente (radice, richiesto da tutti gli altri).
   const PRESTIGE = [
     { id: 'pBot', baseCost: 1, growth: 1, max: 1 },         // radice: si parte già col bot
-    { id: 'pIncome', baseCost: 1, growth: 1, max: 4 },      // +30% punti a livello
+    { id: 'pIncome', baseCost: 1, growth: 1, max: 3 },      // +30% punti a livello
     { id: 'pCost', baseCost: 1, growth: 1, max: 2 },        // -6% costi a livello
     { id: 'pStart', baseCost: 1, growth: 1, max: 2 },       // capitale iniziale
     { id: 'pCost2', baseCost: 1, growth: 1, max: 2, req: [['pCost', 2]] },   // altri -4% costi a livello
     { id: 'pFast', baseCost: 1, growth: 1, max: 2, req: [['pStart', 2]] },   // si parte con +5 livelli di velocità e intelligenza a livello
     { id: 'pBomb', baseCost: 1, growth: 1, max: 1, req: [['pStart', 1]] },   // si parte con la Bomba
     { id: 'pGold', baseCost: 1, growth: 1, max: 1, req: [['pCost', 1]] },    // si parte coi Pezzi dorati
-    { id: 'pTurbo', baseCost: 2, growth: 1, max: 1, req: [['pGold', 1], ['pStart', 2]] }, // si parte col Turbo
+    { id: 'pTurbo', baseCost: 1, growth: 1, max: 1, req: [['pGold', 1], ['pStart', 2]] }, // si parte col Turbo
     { id: 'pAuto', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1]] },    // il bot usa le abilità da solo
-    { id: 'pLaser', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 2]] },
-    { id: 'pRain', baseCost: 2, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 3]] },
-    { id: 'pChain', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
-  ];  // totale per completare l'albero: 24 PP (≈ 6-7 rinascite a 3-4 PP)
+    { id: 'pLaser', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 2]] },
+    { id: 'pRain', baseCost: 1, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 3]] },
+    { id: 'pChain', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
+  ];  // totale per completare l'albero: 19 PP (la 1ª rinascita dà ~4 PP, poi ~3: completo alla 6ª)
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
   const PRESTIGE_K = 3;
