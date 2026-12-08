@@ -18,6 +18,10 @@
     { id: 'goldCount', group: 'skills', baseCost: 6000, growth: 2.2, max: 5, requires: 'skillGold' },
     { id: 'goldValue', group: 'skills', baseCost: 9000, growth: 2.4, max: 5, requires: 'skillGold' },
     { id: 'skillTurbo', group: 'skills', baseCost: 15000, growth: 2.6, max: 5 },
+    // Abilità sbloccate dall'albero del prestigio (needP = nodo permanente richiesto)
+    { id: 'skillLaser', group: 'skills', baseCost: 20000, growth: 2.2, max: 5, requires: 'skillBomb', needP: 'pLaser' },
+    { id: 'skillRain', group: 'skills', baseCost: 30000, growth: 2.2, max: 5, requires: 'skillGold', needP: 'pRain' },
+    { id: 'bombChain', group: 'skills', baseCost: 12000, growth: 2.5, max: 3, requires: 'skillBomb', needP: 'pChain' },
   ];
   // Gli upgrade compaiono a "tappe", in quest'ordine: la tappa si apre quando l'upgrade `gate`
   // della tappa precedente raggiunge il livello indicato (soglia mostrata con una progress bar).
@@ -39,8 +43,8 @@
   const lvl = (s, id) => (s.lv && s.lv[id]) || 0;
 
   const plvl = (s, id) => (s && s.plv && s.plv[id]) || 0;
-  // Sconto permanente del prestigio: -4% a livello (mai sotto il 60%).
-  const discount = (s) => Math.max(0.6, 1 - 0.04 * plvl(s, 'pCost'));
+  // Sconto permanente del prestigio: -4% (Sconto) e -2% (Sconto II) a livello, mai sotto il 50%.
+  const discount = (s) => Math.max(0.5, 1 - 0.04 * plvl(s, 'pCost') - 0.02 * plvl(s, 'pCost2'));
   const cost = (id, level, s) => { const u = find(id); return Math.max(1, Math.round(u.baseCost * Math.pow(u.growth, level) * (1 + (u.ramp || 0) * level) * discount(s))); };
 
   function buy(s, id) {
@@ -66,6 +70,7 @@
         if (locked.length) teaser = { ids: locked, from: st.gate[0], have: lvl(s, st.gate[0]), need: st.gate[1] };
       }
     }
+    for (const u of UPGRADES) if (u.needP && plvl(s, u.needP) && !visible.includes(u.id)) visible.push(u.id);
     return { visible, teaser };
   }
 
@@ -88,16 +93,41 @@
   const goldBlocks = (s) => 3 + 2 * lvl(s, 'goldCount');            // blocchi trasformati in oro
   const diamondChance = (s) => 0.12 * lvl(s, 'goldValue');          // quota di quelli che diventano diamante
   const turboMult = (s) => 2 + 0.75 * Math.max(0, lvl(s, 'skillTurbo') - 1); // 2x ... 5x
-  const skillCooldown = (s, id) => (id === 'skillBomb' ? bombCooldown(s) : 90);
+  const laserRows = (s) => 1 + Math.floor((lvl(s, 'skillLaser') - 1) / 2);   // 1,1,2,2,3 righe
+  const rainRows = (s) => 2 + lvl(s, 'skillRain');                          // righe più alte che diventano oro
+  const chainCount = (s) => (lvl(s, 'bombChain') ? 2 + lvl(s, 'bombChain') : 0); // mini-esplosioni dopo la bomba
+  const skillCooldown = (s, id) => (id === 'skillBomb' ? bombCooldown(s) : id === 'skillLaser' ? Math.round(75 * Math.pow(0.92, Math.max(0, lvl(s, 'skillLaser') - 1))) : 90);
+  // Bot attiva abilità (nodo pAuto): quali abilità usare ora. fill = altezza della pila 0..1, plain = blocchi non ancora d'oro.
+  function autoSkills(s, cd, fill, plain) {
+    if (!plvl(s, 'pAuto')) return [];
+    const ready = (id) => lvl(s, id) > 0 && !(cd && cd[id] > 0);
+    const out = [];
+    if (ready('skillTurbo')) out.push('skillTurbo');
+    if (ready('skillLaser') && fill >= 0.7) out.push('skillLaser');
+    if (ready('skillBomb') && fill >= 0.6) out.push('skillBomb');
+    if (ready('skillRain') && fill >= 0.5 && plain > 0) out.push('skillRain');
+    if (ready('skillGold') && plain > 0) out.push('skillGold');
+    return out;
+  }
 
   // ---------- Prestigio ----------
   // Si "rinasce": punti, upgrade e campo si azzerano; restano i punti prestigio (PP) e i loro upgrade.
   const PRESTIGE_BASE = 600000; // punti guadagnati in una partita per ottenere 1 PP (poi cresce con la radice)
+  // Albero: `req` = [nodo, livello minimo] oltre al Bot permanente (radice, richiesto da tutti gli altri).
   const PRESTIGE = [
+    { id: 'pBot', baseCost: 1, growth: 1, max: 1 },         // radice: si parte già col bot
     { id: 'pIncome', baseCost: 1, growth: 1.45, max: 25 },  // +20% punti a livello
     { id: 'pCost', baseCost: 2, growth: 1.7, max: 10 },     // -4% costi a livello
     { id: 'pStart', baseCost: 2, growth: 2, max: 5 },       // capitale iniziale
-    { id: 'pBot', baseCost: 3, growth: 1, max: 1 },         // si parte già col bot
+    { id: 'pCost2', baseCost: 4, growth: 1.8, max: 5, req: [['pCost', 5]] },   // altri -2% costi a livello
+    { id: 'pFast', baseCost: 3, growth: 1.8, max: 5, req: [['pStart', 2]] },   // si parte con +3 livelli di velocità e intelligenza a livello
+    { id: 'pBomb', baseCost: 3, growth: 1, max: 1, req: [['pStart', 1]] },     // si parte con la Bomba
+    { id: 'pGold', baseCost: 4, growth: 1, max: 1, req: [['pCost', 3]] },      // si parte coi Pezzi dorati
+    { id: 'pTurbo', baseCost: 8, growth: 1, max: 1, req: [['pGold', 1], ['pStart', 3]] }, // si parte col Turbo
+    { id: 'pAuto', baseCost: 4, growth: 1, max: 1, req: [['pBomb', 1]] },      // il bot usa le abilità da solo
+    { id: 'pLaser', baseCost: 6, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 5]] },
+    { id: 'pRain', baseCost: 8, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 10]] },
+    { id: 'pChain', baseCost: 12, growth: 1, max: 1, req: [['pTurbo', 1], ['pCost', 6]] },
   ];
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   const prestigeGain = (s) => Math.floor(Math.sqrt((s.earned || 0) / PRESTIGE_BASE));
@@ -105,9 +135,15 @@
   const prestigeCost = (id, level) => Math.ceil(pfind(id).baseCost * Math.pow(pfind(id).growth, level));
   const startPoints = (s) => (plvl(s, 'pStart') ? 200 * Math.pow(4, plvl(s, 'pStart') - 1) : 0);
   const prestigeVisible = (s) => (s.ppTotal || 0) > 0 || (s.earned || 0) >= PRESTIGE_BASE * 0.05;
+  // Requisiti non ancora soddisfatti di un nodo: [[nodo, livello], ...] (vuoto = acquistabile).
+  function prestigeMissing(s, id) {
+    const u = pfind(id);
+    const need = u ? (id === 'pBot' ? [] : [['pBot', 1], ...(u.req || [])]) : [];
+    return need.filter(([n, l]) => plvl(s, n) < l);
+  }
   function buyPrestige(s, id) {
     const u = pfind(id), l = plvl(s, id);
-    if (!u || l >= u.max) return null;
+    if (!u || l >= u.max || prestigeMissing(s, id).length) return null;
     const c = prestigeCost(id, l);
     if (!((s.pp || 0) >= c)) return null;
     return { ...s, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
@@ -118,6 +154,8 @@
     const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, lv: {} };
     next.points = startPoints(next);
     if (plvl(next, 'pBot')) next.lv = { botUnlock: 1 };
+    if (plvl(next, 'pFast')) { const n = Math.min(50, 3 * plvl(next, 'pFast')); next.lv = { ...next.lv, botSpeed: n, botIntel: n }; }
+    for (const [node, sk] of [['pBomb', 'skillBomb'], ['pGold', 'skillGold'], ['pTurbo', 'skillTurbo']]) if (plvl(next, node)) next.lv = { ...next.lv, [sk]: 1 };
     return next;
   }
 
@@ -130,7 +168,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, prestigeGain, globalMult, prestigeCost, prestigeVisible, buyPrestige, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

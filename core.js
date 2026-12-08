@@ -79,6 +79,16 @@
     return { board: { w: b.w, h: b.h, cells: kept }, cleared, rows, mult };
   }
 
+  // Laser: toglie le `n` righe non vuote più in basso (come una riga completata, con oro e diamante che pesano di più).
+  function clearBottom(b, n) {
+    const rows = [];
+    for (let y = b.h - 1; y >= 0 && rows.length < n; y--) if (b.cells[y].some(Boolean)) rows.push(y);
+    const kept = b.cells.filter((_, y) => !rows.includes(y)).map((r) => r.slice());
+    const mult = rows.length ? rows.reduce((s, y) => s + b.cells[y].reduce((a, v) => a + (CELL_VALUE[v] || 1), 0) / b.w, 0) / rows.length : 1;
+    while (kept.length < b.h) kept.unshift(Array(b.w).fill(0));
+    return { board: { w: b.w, h: b.h, cells: kept }, cleared: rows.length, rows, mult };
+  }
+
   // Ancorato in basso a sinistra; se si rimpicciolisce, i blocchi fuori vengono tagliati.
   function resize(b, w, h) {
     const n = newBoard(w, h);
@@ -87,7 +97,7 @@
     return n;
   }
 
-  const api = { PIECES, TYPES, STANDARD, EXTRA, GOLD, DIAMOND, newBoard, collides, rotate, dropY, lock, resize, cellsOf };
+  const api = { PIECES, TYPES, STANDARD, EXTRA, GOLD, DIAMOND, newBoard, collides, rotate, dropY, lock, clearBottom, resize, cellsOf };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

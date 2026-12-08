@@ -49,3 +49,14 @@ test('ci sono 10 pezzi extra e la bomba è un solo blocco', () => {
   assert.equal(C.EXTRA.length, 10); assert.equal(C.PIECES.B[0].length, 1);
   assert.ok(!C.TYPES.includes('B'));
 });
+
+test('clearBottom toglie le righe non vuote più in basso', () => {
+  const b = C.newBoard(4, 5);
+  b.cells[4] = [1, 1, 1, 0]; b.cells[3] = [C.GOLD, 1, 0, 0]; b.cells[2] = [2, 0, 0, 0];
+  const r = C.clearBottom(b, 2);
+  assert.equal(r.cleared, 2); assert.deepEqual(r.rows, [4, 3]);
+  assert.deepEqual(r.board.cells[4], [2, 0, 0, 0]); assert.equal(r.board.cells.length, 5);
+  assert.ok(r.mult > 1);                                                                   // la riga con l'oro pesa di più
+  const e = C.clearBottom(C.newBoard(4, 5), 3);
+  assert.equal(e.cleared, 0); assert.equal(e.mult, 1);
+});

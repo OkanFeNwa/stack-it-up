@@ -72,14 +72,51 @@ test('prestigio: bonus punti, sconto sui costi, capitale e bot ereditati', () =>
   const rich = { ...base, ppTotal: 4, plv: { pIncome: 5, pCost: 5 } };
   assert.ok(U.scoreForClear(rich, 1) > U.scoreForClear(base, 1) * 3);          // (1+0.6)*(1+1) = 3.2x
   assert.ok(U.cost('botSpeed', 0, rich) < U.cost('botSpeed', 0, base));        // -20%
-  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 99 } }), Math.round(30 * 0.6)); // sconto al massimo 40%
+  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 10 } }), Math.round(30 * 0.6)); // Sconto al massimo: -40%
+  assert.equal(U.cost('botSpeed', 0, { plv: { pCost: 99, pCost2: 99 } }), Math.round(30 * 0.5)); // con Sconto II mai oltre -50%
   const n = U.prestige({ earned: U.PRESTIGE_BASE, lv: { x: 1 }, pp: 0, ppTotal: 0, plv: { pBot: 1, pStart: 2 } });
   assert.equal(n.lv.botUnlock, 1); assert.equal(n.points, 800);                // 200 * 4^(2-1)
 });
 test('upgrade del prestigio: si pagano in PP', () => {
-  assert.equal(U.buyPrestige({ pp: 0, plv: {} }, 'pIncome'), null);
-  const n = U.buyPrestige({ pp: 3, plv: {} }, 'pIncome');
+  assert.equal(U.buyPrestige({ pp: 0, plv: { pBot: 1 } }, 'pIncome'), null);
+  const n = U.buyPrestige({ pp: 3, plv: { pBot: 1 } }, 'pIncome');
   assert.equal(n.pp, 2); assert.equal(n.plv.pIncome, 1);
   assert.equal(U.buyPrestige({ pp: 99, plv: { pBot: 1 } }, 'pBot'), null);    // già al massimo
   assert.ok(!U.prestigeVisible({ earned: 0, ppTotal: 0 })); assert.ok(U.prestigeVisible({ earned: 0, ppTotal: 1 }));
+});
+
+test('albero: requisiti, radice e costi', () => {
+  assert.equal(U.buyPrestige({ pp: 99, plv: {} }, 'pIncome'), null);                       // serve il Bot permanente
+  assert.equal(U.buyPrestige({ pp: 1, plv: {} }, 'pBot').plv.pBot, 1);                    // la radice costa 1 PP
+  const s = { pp: 99, plv: { pBot: 1 } };
+  assert.equal(U.buyPrestige(s, 'pLaser'), null);                                         // serve Bomba iniziale + Eredità 5
+  assert.deepEqual(U.prestigeMissing(s, 'pLaser'), [['pBomb', 1], ['pIncome', 5]]);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser'), []);
+  assert.equal(U.buyPrestige({ pp: 6, plv: { pBot: 1, pBomb: 1, pIncome: 5 } }, 'pLaser').plv.pLaser, 1);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pGold: 1, pStart: 2 } }, 'pTurbo'), [['pStart', 3]]);
+  assert.deepEqual(U.prestigeMissing({ plv: { pBot: 1, pCost: 5 } }, 'pCost2'), []);
+});
+test('albero: la rinascita parte con bot, livelli e abilità comprati', () => {
+  const n = U.prestige({ earned: U.PRESTIGE_BASE, lv: { botSpeed: 9 }, pp: 0, ppTotal: 0, plv: { pBot: 1, pFast: 2, pBomb: 1, pGold: 1, pTurbo: 1 } });
+  assert.deepEqual(n.lv, { botUnlock: 1, botSpeed: 6, botIntel: 6, skillBomb: 1, skillGold: 1, skillTurbo: 1 });
+  assert.equal(U.prestige({ earned: U.PRESTIGE_BASE, plv: { pBot: 1, pFast: 5 } }).lv.botSpeed, 15);
+});
+test('abilità nuove: compaiono solo col nodo, effetti e cooldown', () => {
+  const base = { points: 0, lv: { botUnlock: 1 }, plv: {} };
+  assert.ok(!U.shopView(base).visible.includes('skillLaser'));
+  assert.ok(U.shopView({ ...base, plv: { pLaser: 1, pRain: 1, pChain: 1 } }).visible.includes('skillLaser'));
+  assert.equal(U.buy({ ...base, points: 1e9, plv: { pLaser: 1 } }, 'skillLaser'), null); // prima serve la Bomba
+  assert.ok(U.buy({ ...base, points: 1e9, lv: { skillBomb: 1 }, plv: { pLaser: 1 } }, 'skillLaser'));
+  assert.deepEqual([1, 2, 3, 4, 5].map((l) => U.laserRows({ lv: { skillLaser: l } })), [1, 1, 2, 2, 3]);
+  assert.equal(U.rainRows({ lv: { skillRain: 3 } }), 5);
+  assert.equal(U.chainCount({ lv: {} }), 0); assert.equal(U.chainCount({ lv: { bombChain: 2 } }), 4);
+  assert.ok(U.skillCooldown({ lv: { skillLaser: 5 } }, 'skillLaser') < U.skillCooldown({ lv: { skillLaser: 1 } }, 'skillLaser'));
+});
+test('bot attiva abilità: solo con il nodo e quando sono pronte', () => {
+  const lv = { skillTurbo: 1, skillBomb: 1, skillGold: 1, skillLaser: 1, skillRain: 1 };
+  assert.deepEqual(U.autoSkills({ lv, plv: {} }, {}, 1, 5), []);                           // senza pAuto niente
+  const s = { lv, plv: { pAuto: 1 } };
+  assert.deepEqual(U.autoSkills(s, {}, 0.1, 5), ['skillTurbo', 'skillGold']);              // pila bassa: niente bomba/laser/pioggia
+  assert.deepEqual(U.autoSkills(s, {}, 0.8, 5), ['skillTurbo', 'skillLaser', 'skillBomb', 'skillRain', 'skillGold']);
+  assert.deepEqual(U.autoSkills(s, { skillTurbo: 3, skillBomb: 1 }, 0.8, 0), ['skillLaser']); // in cooldown / tutto già oro
 });
