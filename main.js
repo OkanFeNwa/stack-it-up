@@ -523,7 +523,7 @@
   // ---------- prestigio ----------
   let prAsk = false;
   function buildPrestige(box) {
-    const gain = T.prestigeGain(S), base = T.PRESTIGE_BASE;
+    const gain = T.prestigeGain(S), base = T.prestigeBase(S);
     const info = el('div', 'prinfo');
     info.append(el('div', '', tr('pr_pp') + ': '), el('b', '', T.fmt(S.pp || 0)), el('span', 'dim', ' · ' + tr('pr_mult') + ' ×' + (Math.round(T.globalMult(S) * 100) / 100)));
     box.append(info);
@@ -727,7 +727,7 @@
   let lastKey = null;
   function refreshLive(force) {
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
-    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.ids.join('') + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted + '|' + (T.prestigeVisible(S) ? Math.floor(100 * S.earned / T.PRESTIGE_BASE) + ',' + (S.pp || 0) + ',' + T.prestigeGain(S) : '');
+    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.ids.join('') + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted + '|' + (T.prestigeVisible(S) ? Math.floor(100 * S.earned / T.prestigeBase(S)) + ',' + (S.pp || 0) + ',' + T.prestigeGain(S) : '');
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
     syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);

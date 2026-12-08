@@ -130,3 +130,11 @@ test('PP: crescono con i punti e con il tempo giocato, con tetto', () => {
   assert.equal(g(B, 100), g(B, 8));                   // il bonus tempo ha tetto (×3)
   assert.equal(g(B, 8), 9);
 });
+
+test('la soglia di rinascita cresce a ogni rinascita', () => {
+  const B = U.PRESTIGE_BASE;
+  assert.equal(U.prestigeBase({ prestiges: 0 }), B);
+  assert.ok(Math.abs(U.prestigeBase({ prestiges: 2 }) - B * U.PRESTIGE_GROWTH * U.PRESTIGE_GROWTH) < 1e-6);
+  assert.equal(U.prestigeGain({ earned: B * 1.5, time: 0, prestiges: 1 }), 0);   // alla seconda serve di più
+  assert.ok(U.prestigeGain({ earned: B * 1.7, time: 0, prestiges: 1 }) >= 3);
+});
