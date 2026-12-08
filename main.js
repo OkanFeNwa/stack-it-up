@@ -304,22 +304,22 @@
     }
   }
 
-  // TNT stile Minecraft: candelotti rossi con la fascia chiara e la scritta a pixel; lampeggia come se fosse innescata.
+  // TNT in stile pixel: tre candelotti cremisi con una fascia gialla "di pericolo" e la scritta a pixel; lampeggia come se fosse innescata.
   const TNT_FONT = { T: ['111', '010', '010', '010', '010'], N: ['1001', '1101', '1011', '1001', '1001'] };
   function drawBomb(g, x, y, s) {
     const t = performance.now() / 1000, u = s / 16;
-    g.fillStyle = '#b8321f'; g.fillRect(x, y, s, s); // fondo scuro (gli spazi tra i candelotti)
-    for (let i = 0; i < 4; i++) { // quattro candelotti verticali, più chiari al centro
-      const cx = x + i * 4 * u;
-      g.fillStyle = '#d9472c'; g.fillRect(cx + u * 0.5, y, 3 * u, s);
-      g.fillStyle = '#ee6a45'; g.fillRect(cx + u * 1.5, y, 1.2 * u, s);
-      g.fillStyle = '#9c2616'; g.fillRect(cx + u * 3.5, y, 0.5 * u, s);
+    g.fillStyle = '#6e1220'; g.fillRect(x, y, s, s); // fondo scuro (gli spazi tra i candelotti)
+    for (let i = 0; i < 3; i++) { // tre candelotti verticali con riflesso
+      const cx = x + i * (16 / 3) * u, w = (16 / 3) * u;
+      g.fillStyle = '#c4243a'; g.fillRect(cx + u * 0.4, y, w - u * 0.8, s);
+      g.fillStyle = '#e2475a'; g.fillRect(cx + u * 1.1, y, u * 1.2, s);
+      g.fillStyle = '#9a1a2d'; g.fillRect(cx + w - u * 1.3, y, u * 0.9, s);
     }
-    g.fillStyle = '#e9e9e9'; g.fillRect(x, y + 5 * u, s, 6 * u); // fascia bianca
-    g.fillStyle = '#a9a9a9'; g.fillRect(x, y + 10.2 * u, s, 0.8 * u); g.fillRect(x, y + 5 * u, s, 0.6 * u);
-    g.fillStyle = '#f7f7f7'; g.fillRect(x, y + 5.6 * u, s, 0.6 * u);
+    g.fillStyle = '#f2c230'; g.fillRect(x, y + 4.5 * u, s, 7 * u); // fascia gialla
+    g.fillStyle = '#ffe17a';     g.fillStyle = '#1a1a1a'; // bordi a righe nere (stile segnale di pericolo)
+    for (let i = 0; i < 8; i++) { g.fillRect(x + i * 2 * u, y + 4.5 * u, u, 0.8 * u); g.fillRect(x + i * 2 * u + u, y + 10.7 * u, u, 0.8 * u); }
     // scritta TNT: T (3 colonne), N (4), T (3) con uno spazio in mezzo: 12 colonne
-    const px = 0.92 * u, w0 = 12 * px, ox = x + (s - w0) / 2, oy = y + 8 * u - 2.5 * px;
+    const px = 0.85 * u, w0 = 12 * px, ox = x + (s - w0) / 2, oy = y + 8 * u - 2.5 * px;
     g.fillStyle = '#1a1a1a';
     [...'TNT'].forEach((ch, li) => TNT_FONT[ch].forEach((row, ry) => [...row].forEach((bit, rx) => {
       if (bit === '1') g.fillRect(ox + ([0, 4, 9][li] + rx) * px, oy + ry * px, px + 0.3, px + 0.3);
