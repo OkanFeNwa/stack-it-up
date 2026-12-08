@@ -130,7 +130,10 @@
     { id: 'pChain', baseCost: 12, growth: 1, max: 1, req: [['pTurbo', 1], ['pCost', 6]] },
   ];
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
-  const prestigeGain = (s) => Math.floor(Math.sqrt((s.earned || 0) / PRESTIGE_BASE));
+  // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
+  const PRESTIGE_K = 3;
+  const timeBonus = (s) => Math.min(3, 1 + 0.25 * ((s.time || 0) / 3600));
+  const prestigeGain = (s) => ((s.earned || 0) < PRESTIGE_BASE ? 0 : Math.floor(PRESTIGE_K * Math.sqrt(s.earned / PRESTIGE_BASE) * timeBonus(s)));
   const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.2 * plvl(s, 'pIncome')); // bonus permanente
   const prestigeCost = (id, level) => Math.ceil(pfind(id).baseCost * Math.pow(pfind(id).growth, level));
   const startPoints = (s) => (plvl(s, 'pStart') ? 200 * Math.pow(4, plvl(s, 'pStart') - 1) : 0);
@@ -168,7 +171,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

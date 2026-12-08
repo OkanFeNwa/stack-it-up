@@ -133,6 +133,7 @@ while (t < end) {
       if (C.collides(board, q)) { place(); fall = 0; } else piece = q;
     }
   }
+  S.time = t - runStart;
   if (!fixed.length) tryBuy();
   if (process.env.PRESTIGE && U.prestigeGain(S) >= +process.env.PRESTIGE) { // rinasce e spende i PP (il più economico per primo)
     runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;

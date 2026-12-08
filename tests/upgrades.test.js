@@ -64,7 +64,7 @@ test('prestigio: guadagno a radice, rinascita azzera la partita e tiene i PP', (
   assert.equal(U.prestigeGain({ ...s, earned: U.PRESTIGE_BASE - 1 }), 0);
   assert.equal(U.prestige({ ...s, earned: 10 }), null); // troppo presto
   const n = U.prestige(s);
-  assert.equal(n.pp, 2); assert.equal(n.ppTotal, 2); assert.equal(n.prestiges, 1);
+  assert.equal(n.pp, 6); assert.equal(n.ppTotal, 6); assert.equal(n.prestiges, 1); // 3 * radice(4) * bonus tempo(~1)
   assert.deepEqual(n.lv, {}); assert.equal(n.earned, 0); assert.equal(n.points, 0); assert.equal(n.time, 0);
 });
 test('prestigio: bonus punti, sconto sui costi, capitale e bot ereditati', () => {
@@ -119,4 +119,14 @@ test('bot attiva abilità: solo con il nodo e quando sono pronte', () => {
   assert.deepEqual(U.autoSkills(s, {}, 0.1, 5), ['skillTurbo', 'skillGold']);              // pila bassa: niente bomba/laser/pioggia
   assert.deepEqual(U.autoSkills(s, {}, 0.8, 5), ['skillTurbo', 'skillLaser', 'skillBomb', 'skillRain', 'skillGold']);
   assert.deepEqual(U.autoSkills(s, { skillTurbo: 3, skillBomb: 1 }, 0.8, 0), ['skillLaser']); // in cooldown / tutto già oro
+});
+
+test('PP: crescono con i punti e con il tempo giocato, con tetto', () => {
+  const B = U.PRESTIGE_BASE, g = (earned, hours) => U.prestigeGain({ earned, time: hours * 3600 });
+  assert.equal(g(B - 1, 5), 0);                       // sotto la soglia non si può rinascere
+  assert.equal(g(B, 0), 3);                           // soglia: 3 PP
+  assert.ok(g(B * 4, 0) > g(B, 0));                   // più punti, più PP
+  assert.ok(g(B, 2) > g(B, 0));                       // più tempo, più PP
+  assert.equal(g(B, 100), g(B, 8));                   // il bonus tempo ha tetto (×3)
+  assert.equal(g(B, 8), 9);
 });
