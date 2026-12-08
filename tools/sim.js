@@ -139,7 +139,7 @@ while (t < end) {
     runs.push([t - runStart, S.earned, U.prestigeGain(S)]); runStart = t;
     Object.assign(S, U.prestige(S)); cd = {}; turbo = 0; for (const k of Object.keys(stageOpen)) delete stageOpen[k];
     // PP: compra a caso (col seed del simulatore) fra i nodi sbloccati e che può pagare, finché ne ha
-    for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const o = ok[Math.floor(rng() * ok.length)]; if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
+    for (let go = true; go;) { go = false; const ok = U.PRESTIGE.filter((p) => U.plvl(S, p.id) < p.max && !U.prestigeMissing(S, p.id).length && U.prestigeCost(p.id, U.plvl(S, p.id)) <= S.pp); const AB = ['pBomb', 'pGold', 'pTurbo', 'pAuto', 'pLaser', 'pRain', 'pChain']; const ab = process.env.ABFIRST ? ok.filter((p) => AB.includes(p.id)) : []; const pool = ab.length ? ab : ok; const o = pool[Math.floor(rng() * pool.length)]; // ABFIRST=1: prima i nodi delle abilità che mancano if (o) { Object.assign(S, U.buyPrestige(S, o.id)); go = true; } }
     board = C.newBoard(10, 20); queue = []; plan = null; applySize(); spawn();
   }
   if (firstPrestige === null && U.prestigeGain(S) >= 1) firstPrestige = t;
