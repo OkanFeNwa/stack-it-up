@@ -276,8 +276,10 @@
   // ---------- rendering ----------
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
-    const touchUi = matchMedia('(max-width: 899px), (pointer: coarse)').matches; // spazio per i pulsanti a schermo
-    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240) - (S.mascot >= 2 ? 50 : 0) - (Object.keys(SKILLS).some((id) => lv(id)) ? 64 : 0)) / board.h)));
+    // la griglia usa tutto lo spazio che resta: altezza della pagina senza il campo (punti, abilità, schede) e, solo se visibili, i pulsanti a schermo
+    const touchOn = $('touch').offsetHeight > 0, mobile = matchMedia('(max-width: 899px), (pointer: coarse)').matches;
+    const chrome = $('left').getBoundingClientRect().bottom + scrollY - cv.height + parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom) + (touchOn ? 90 : 0);
+    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - (mobile ? 40 : 60)) / board.w, (innerHeight - chrome - 2) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.strokeStyle = 'rgba(160,170,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); // griglia leggera
