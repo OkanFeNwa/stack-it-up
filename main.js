@@ -28,7 +28,8 @@
   const paused = () => homeOpen || setOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
-  const mascotBlocks = () => !!(curMsg && curMsg.ok && !$('mascot').hidden);
+  // la mascotte che parla ferma il gioco: finché il fumetto è visibile (quello sul bot sparisce da solo dopo qualche secondo)
+  const mascotBlocks = () => !!(curMsg && !$('mascot').hidden && (curMsg.ok || !$('mascot').classList.contains('quiet')));
 
   const rnd = () => { const pool = T.STANDARD.concat(T.EXTRA.slice(0, lv('extraPieces'))); return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
@@ -493,6 +494,13 @@
     if (!noSave) { S.settings.shopOpen = open; save(); }
     if (rebuild) { buildShop(); refreshLive(true); } else paintShopTabs();
   }
+  // Telefono: un tocco fuori dal menu, o nella sua parte vuota, lo chiude.
+  addEventListener('pointerdown', (e) => {
+    if (!matchMedia('(max-width: 899px), (pointer: coarse)').matches || !shopIsOpen() || $('side').hidden || homeOpen || setOpen || treeOpen || (curMsg && curMsg.ok)) return;
+    const t = e.target, inPanel = t.closest && t.closest('#side');
+    if (inPanel ? !['side', 'shop', 'ups'].includes(t.id) : (t.closest && t.closest('button, a, input, select, label, kbd, .overlay, #touch, #mascot, #mdim'))) return;
+    setShopOpen(false);
+  });
   let shopInit = false; // al primo giro (caricamento) non forza l'apertura: vale lo stato salvato
   function buildShop() {
     const sh = $('shop'), wasHidden = sh.hidden;
