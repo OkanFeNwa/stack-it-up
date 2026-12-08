@@ -1,7 +1,7 @@
 (function () {
   const STRINGS = {
     en: {
-      title: 'Incremental Blocks', subtitle: 'Stack. Automate. Grow.', play: 'Play', continue: 'Continue', settings: 'Settings', back: 'Back',
+      title: 'Stack It Up', subtitle: 'Stack. Automate. Grow.', play: 'Play', continue: 'Continue', settings: 'Settings', back: 'Back',
       home: 'Main menu', language: 'Language', sound: 'Sound', volume: 'Volume', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Data', tabControls: 'Controls', music: 'Music', sfxVol: 'Effects', effects: 'Animations & effects', ghost: 'Drop preview',
       export: 'Export save', import: 'Import save', importError: 'Invalid save file. Nothing was changed.', importOk: 'Save imported!',
       reset: 'Reset progress', cancel: 'Cancel', resetConfirm: 'Delete all progress and start over?',
@@ -31,7 +31,7 @@
       up_bombCd: "Bomb cooldown", up_bombArea: "Bomb radius", up_goldCount: "Transmutation", up_goldValue: "Diamond blocks",
     },
     it: {
-      title: 'Blocchi Incrementali', subtitle: 'Impila. Automatizza. Cresci.', play: 'Gioca', continue: 'Continua', settings: 'Impostazioni', back: 'Indietro',
+      title: 'Stack It Up', subtitle: 'Impila. Automatizza. Cresci.', play: 'Gioca', continue: 'Continua', settings: 'Impostazioni', back: 'Indietro',
       home: 'Menu principale', language: 'Lingua', sound: 'Suoni', volume: 'Volume', tabGeneral: 'Generale', tabAudio: 'Audio', tabData: 'Dati', tabControls: 'Comandi', music: 'Musica', sfxVol: 'Effetti', effects: 'Animazioni ed effetti', ghost: 'Anteprima di caduta',
       export: 'Esporta salvataggio', import: 'Importa salvataggio', importError: 'File di salvataggio non valido. Non è cambiato nulla.', importOk: 'Salvataggio importato!',
       reset: 'Azzera i progressi', cancel: 'Annulla', resetConfirm: 'Cancellare tutti i progressi e ricominciare?',
@@ -61,7 +61,7 @@
       up_bombCd: "Ricarica bomba", up_bombArea: "Raggio bomba", up_goldCount: "Trasmutazione", up_goldValue: "Blocchi di diamante",
     },
     es: {
-      title: 'Bloques Incrementales', subtitle: 'Apila. Automatiza. Crece.', play: 'Jugar', continue: 'Continuar', settings: 'Ajustes', back: 'Atrás',
+      title: 'Stack It Up', subtitle: 'Apila. Automatiza. Crece.', play: 'Jugar', continue: 'Continuar', settings: 'Ajustes', back: 'Atrás',
       home: 'Menú principal', language: 'Idioma', sound: 'Sonido', volume: 'Volumen', tabGeneral: 'General', tabAudio: 'Audio', tabData: 'Datos', tabControls: 'Controles', music: 'Música', sfxVol: 'Efectos', effects: 'Animaciones y efectos', ghost: 'Vista previa de caída',
       export: 'Exportar partida', import: 'Importar partida', importError: 'Archivo no válido. No se cambió nada.', importOk: '¡Partida importada!',
       reset: 'Borrar progreso', cancel: 'Cancelar', resetConfirm: '¿Borrar todo el progreso y empezar de nuevo?',
@@ -91,7 +91,7 @@
       up_bombCd: "Recarga de la bomba", up_bombArea: "Radio de la bomba", up_goldCount: "Transmutación", up_goldValue: "Bloques de diamante",
     },
     fr: {
-      title: 'Blocs Incrémentaux', subtitle: 'Empile. Automatise. Progresse.', play: 'Jouer', continue: 'Continuer', settings: 'Paramètres', back: 'Retour',
+      title: 'Stack It Up', subtitle: 'Empile. Automatise. Progresse.', play: 'Jouer', continue: 'Continuer', settings: 'Paramètres', back: 'Retour',
       home: 'Menu principal', language: 'Langue', sound: 'Son', volume: 'Volume', tabGeneral: 'Général', tabAudio: 'Audio', tabData: 'Données', tabControls: 'Commandes', music: 'Musique', sfxVol: 'Effets', effects: 'Animations et effets', ghost: 'Aperçu de la chute',
       export: 'Exporter la sauvegarde', import: 'Importer la sauvegarde', importError: "Fichier invalide. Rien n'a été modifié.", importOk: 'Sauvegarde importée !',
       reset: 'Réinitialiser la progression', cancel: 'Annuler', resetConfirm: 'Effacer toute la progression et recommencer ?',
@@ -121,7 +121,7 @@
       up_bombCd: "Recharge de la bombe", up_bombArea: "Rayon de la bombe", up_goldCount: "Transmutation", up_goldValue: "Blocs de diamant",
     },
     de: {
-      title: 'Inkrementelle Blöcke', subtitle: 'Stapeln. Automatisieren. Wachsen.', play: 'Spielen', continue: 'Weiter', settings: 'Einstellungen', back: 'Zurück',
+      title: 'Stack It Up', subtitle: 'Stapeln. Automatisieren. Wachsen.', play: 'Spielen', continue: 'Weiter', settings: 'Einstellungen', back: 'Zurück',
       home: 'Hauptmenü', language: 'Sprache', sound: 'Ton', volume: 'Lautstärke', tabGeneral: 'Allgemein', tabAudio: 'Audio', tabData: 'Daten', tabControls: 'Steuerung', music: 'Musik', sfxVol: 'Effekte', effects: 'Animationen & Effekte', ghost: 'Fallvorschau',
       export: 'Spielstand exportieren', import: 'Spielstand importieren', importError: 'Ungültige Datei. Nichts wurde geändert.', importOk: 'Spielstand importiert!',
       reset: 'Fortschritt zurücksetzen', cancel: 'Abbrechen', resetConfirm: 'Den gesamten Fortschritt löschen und neu beginnen?',
