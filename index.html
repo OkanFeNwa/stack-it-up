@@ -239,6 +239,7 @@
   #shopTabs { pointer-events:auto; position:fixed; left:0; right:0; bottom:0; height:var(--tabh); display:flex; justify-content:flex-start; background:#181a30; border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(0,0,0,.35); }
   #shopTabs button { flex:none; min-width:120px; padding-left:28px !important; padding-right:28px !important; position:relative; border:0; border-radius:0; background:transparent; color:var(--dim); font-weight:700; font-size:13px; padding:15px 4px 13px; transition:color .15s, background .15s; }
   #shopTabs button + button { border-left:1px solid var(--line); }
+  @media (max-width: 640px) { #shopTabs { overflow-x:auto; } #shopTabs button { flex:1 1 0; min-width:0; padding-left:2px !important; padding-right:2px !important; font-size:12px; } #shopTabs button.alert::after { margin-left:4px; width:6px; height:6px; } }
   #shopTabs button:hover { color:var(--fg); background:rgba(255,255,255,.04); }
   #shopTabs button.on { color:var(--fg); }
   #shopTabs button.on::before { content:''; position:absolute; top:0; left:22%; right:22%; top:4px; height:3px; border-radius:3px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
