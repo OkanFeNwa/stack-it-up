@@ -225,18 +225,19 @@
   @media (max-width: 420px) { .hi .box { width:96px; } #hud { gap:8px; } }
   /* upgrade: cassetto ancorato al bordo sinistro, richiudibile */
   main { justify-content:center; }
-  #side { position:fixed; left:0; top:59px; bottom:0; width:min(340px, 88vw); max-width:none; z-index:24; display:flex; flex-direction:column; justify-content:flex-end; gap:0; pointer-events:none; }
+  #side { --tabh:50px; position:fixed; left:0; top:59px; bottom:var(--tabh); width:min(340px, 88vw); max-width:none; z-index:24; display:flex; flex-direction:column; pointer-events:none; }
   #side #shop { pointer-events:auto; margin:0; flex:1 1 auto; min-height:0; overflow-y:auto; border-radius:0; border-width:0 1px 0 0; box-shadow:6px 0 24px rgba(0,0,0,.35); background:linear-gradient(180deg, rgba(31,34,64,.97), rgba(20,22,40,.98)); transition:transform .3s cubic-bezier(.3,.9,.3,1), opacity .25s; }
   #side.collapsed #shop { transform:translateX(-100%); opacity:0; visibility:hidden; pointer-events:none; transition:transform .3s, opacity .25s, visibility 0s .3s; }
-  #shopTabs { pointer-events:auto; display:flex; margin:0; flex:none; border-radius:0; overflow:hidden; background:#181a30; border:0; border-top:1px solid var(--line); border-right:1px solid var(--line); box-shadow:6px 0 24px rgba(0,0,0,.35); }
-  #shopTabs button { flex:1; position:relative; border:0; border-radius:0; background:transparent; color:var(--dim); font-weight:700; font-size:13px; padding:15px 4px 13px; transition:color .15s, background .15s; }
+  /* barra di schede a tutta larghezza, in fondo allo schermo; le schede stanno a sinistra */
+  #shopTabs { pointer-events:auto; position:fixed; left:0; right:0; bottom:0; height:var(--tabh); display:flex; justify-content:flex-start; background:#181a30; border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(0,0,0,.35); }
+  #shopTabs button { flex:none; min-width:120px; padding-left:28px !important; padding-right:28px !important; position:relative; border:0; border-radius:0; background:transparent; color:var(--dim); font-weight:700; font-size:13px; padding:15px 4px 13px; transition:color .15s, background .15s; }
   #shopTabs button + button { border-left:1px solid var(--line); }
   #shopTabs button:hover { color:var(--fg); background:rgba(255,255,255,.04); }
   #shopTabs button.on { color:var(--fg); }
   #shopTabs button.on::before { content:''; position:absolute; top:0; left:22%; right:22%; top:4px; height:3px; border-radius:3px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
   #side.collapsed #shopTabs button.on { color:var(--dim); } #side.collapsed #shopTabs button.on::before { opacity:0; }
   #shopTabs button.alert::after { content:''; position:absolute; top:50%; margin-top:-3px; left:calc(50% + 26px); width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); animation:pulse 1.4s infinite; }
-  @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
+  @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:calc(90px + var(--tabh)); } body.tb #shopTabs { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
 </style>
 </head>
 <body>

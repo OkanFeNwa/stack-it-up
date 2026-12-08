@@ -227,7 +227,7 @@
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
     const touchUi = matchMedia('(max-width: 899px), (pointer: coarse)').matches; // spazio per i pulsanti a schermo
-    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240)) / board.h)));
+    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240) - (S.mascot >= 2 ? 50 : 0)) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.strokeStyle = 'rgba(160,170,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); // griglia leggera
