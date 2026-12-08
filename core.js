@@ -13,14 +13,14 @@
     P: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]],
     U: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
     V: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]],
-    W: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]],
+    M: [[0, 0]],
     Y: [[1, 0], [0, 1], [1, 1], [1, 2], [1, 3]],
-    N: [[1, 0], [1, 1], [0, 2], [1, 2], [0, 3]],
+    Q: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
     F: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
     X: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
     B: [[0, 0]], // la bomba (abilità): un solo blocco, non è nei pezzi normali
   };
-  const STANDARD = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'], EXTRA = ['C', 'D', 'P', 'U', 'V', 'W', 'Y', 'N', 'F', 'X'];
+  const STANDARD = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'], EXTRA = ['C', 'D', 'P', 'U', 'V', 'M', 'Y', 'Q', 'F', 'X'];
   // Blocchi speciali sul campo: oro vale 3x, diamante 5x quando la riga viene completata.
   const GOLD = 100, DIAMOND = 101, CELL_VALUE = { 100: 3, 101: 5 };
   const norm = (c) => {

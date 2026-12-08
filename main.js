@@ -300,18 +300,19 @@
     const w = Math.max(...cs.map((p) => p[0])) + 1, h = Math.max(...cs.map((p) => p[1])) + 1;
     for (const [x, y] of cs) {
       const px = Math.round((nx.width - w * c) / 2) + x * c, py = Math.round((nx.height - h * c) / 2) + y * c;
-      if (type === 'B') drawBomb(nctx, px, py, c * 1.4); else block3d(nctx, px, py, c, COLORS[T.TYPES.indexOf(type) + 1]);
+      if (type === 'B') drawBomb(nctx, px, py, c * 1.5); else block3d(nctx, px, py, c, COLORS[T.TYPES.indexOf(type) + 1]);
     }
   }
 
-  // Bomba: sfera scura con miccia e scintilla. Oro/diamante: riflesso brillante sopra il blocco.
+  // Oro/diamante: riflesso brillante sopra il blocco.
+  // Bomba: blocco quadrato scuro con una bomba disegnata sopra (sfera, miccia e scintilla).
   function drawBomb(g, x, y, s) {
-    const cx = x + s / 2, cy = y + s * 0.56, r = s * 0.36;
-    g.fillStyle = '#1b1d2e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-    g.strokeStyle = '#4a4e7c'; g.lineWidth = Math.max(1, s * 0.05); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.22, 0, 7); g.fill();
-    g.strokeStyle = '#c9a86a'; g.lineWidth = Math.max(1.5, s * 0.07); g.beginPath(); g.moveTo(cx + r * 0.3, cy - r * 0.85); g.quadraticCurveTo(cx + r * 0.7, cy - r * 1.3, cx + r * 0.9, cy - r * 1.2); g.stroke();
-    g.fillStyle = Math.sin(performance.now() / 90) > 0 ? '#ffd23f' : '#ff5c5c'; g.beginPath(); g.arc(cx + r * 0.95, cy - r * 1.22, Math.max(2, s * 0.09), 0, 7); g.fill();
+    block3d(g, x, y, s, '#3a3f66');
+    const cx = x + s * 0.48, cy = y + s * 0.58, r = s * 0.24;
+    g.fillStyle = '#0d0e18'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.22, 0, 7); g.fill();
+    g.strokeStyle = '#d9b877'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.moveTo(cx + r * 0.4, cy - r * 0.8); g.quadraticCurveTo(cx + r * 0.8, cy - r * 1.3, cx + r * 1.1, cy - r * 1.2); g.stroke();
+    g.fillStyle = Math.sin(performance.now() / 90) > 0 ? '#ffd23f' : '#ff5c5c'; g.beginPath(); g.arc(cx + r * 1.15, cy - r * 1.25, Math.max(2, s * 0.07), 0, 7); g.fill();
   }
   function sparkle(g, x, y, s, diamond) {
     const t = performance.now() / 600 + x * 0.3 + y * 0.17, a = 0.45 + 0.4 * Math.sin(t);

@@ -3,13 +3,13 @@
   // requires: serve già aver comprato quell'abilità.
   const UPGRADES = [
     { id: 'botUnlock', group: 'bot', baseCost: 150, growth: 1, max: 1 },
-    { id: 'botSpeed', group: 'bot', baseCost: 50, growth: 1.28, ramp: 0.03, max: 50 },
-    { id: 'botIntel', group: 'bot', baseCost: 80, growth: 1.3, ramp: 0.04, max: 50 },
-    { id: 'lookahead', group: 'bot', baseCost: 2000, growth: 1, max: 1 },
+    { id: 'botSpeed', group: 'bot', baseCost: 30, growth: 1.28, ramp: 0.03, max: 50 },
+    { id: 'botIntel', group: 'bot', baseCost: 45, growth: 1.3, ramp: 0.04, max: 50 },
+    { id: 'lookahead', group: 'bot', baseCost: 200, growth: 1, max: 1 },
     { id: 'blockValue', group: 'score', baseCost: 20, growth: 1.4, max: 100 },
     { id: 'lineMult', group: 'score', baseCost: 100, growth: 1.6, max: 50 },
-    { id: 'boardW', group: 'field', baseCost: 3000, growth: 2.2, max: 10 },
-    { id: 'boardH', group: 'field', baseCost: 6000, growth: 2.3, max: 10 },
+    { id: 'boardW', group: 'field', baseCost: 1000, growth: 1.9, max: 10 },
+    { id: 'boardH', group: 'field', baseCost: 1500, growth: 2.0, max: 10 },
     { id: 'extraPieces', group: 'field', baseCost: 8000, growth: 1.9, max: 10 },
     { id: 'skillBomb', group: 'skills', baseCost: 1500, growth: 1, max: 1 },
     { id: 'bombCd', group: 'skills', baseCost: 2500, growth: 2.2, max: 5, requires: 'skillBomb' },
@@ -73,10 +73,10 @@
 
   // Il bot compie UNA azione alla volta (ruota, sposta di 1, scende di 1); i pezzi cadono da soli.
   const botLevel = (s) => ({
-    noise: 0.55 * Math.pow(0.92, lvl(s, 'botIntel')),                         // all'inizio sbaglia spesso
+    noise: 0.25 * Math.pow(0.93, lvl(s, 'botIntel')),                         // all'inizio sbaglia spesso
     lookahead: lvl(s, 'lookahead') ? 1 : 0,
-    actionsPerSec: 1.5 * Math.pow(1.1, lvl(s, 'botSpeed')),                   // azioni al secondo
-    fallInterval: Math.max(0.05, 0.9 * Math.pow(0.94, lvl(s, 'botSpeed'))),   // secondi per riga: la caduta accelera col bot
+    actionsPerSec: 3 * Math.pow(1.08, lvl(s, 'botSpeed')),                   // azioni al secondo
+    fallInterval: Math.max(0.05, 0.6 * Math.pow(0.95, lvl(s, 'botSpeed'))),   // secondi per riga: la caduta accelera col bot
   });
 
   // Abilità

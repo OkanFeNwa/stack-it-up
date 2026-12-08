@@ -57,5 +57,5 @@ test('abilità: raggio bomba, oro, turbo da 2x a 5x', () => {
 });
 test('il bot al livello 0 è lento e sbaglia spesso', () => {
   const l = U.botLevel(st(0));
-  assert.ok(l.actionsPerSec <= 2 && l.noise >= 0.5 && l.fallInterval >= 0.9);
+  assert.ok(l.actionsPerSec <= 3 && l.noise >= 0.2 && l.fallInterval >= 0.5);
 });

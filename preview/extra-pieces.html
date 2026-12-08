@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Blocchi extra</title>
+<style>
+  body { margin:0; padding:28px 32px 32px; background:#0e0f1a; color:#e8eaff; font:15px/1.4 system-ui, sans-serif; width:1040px; }
+  h1 { font-size:20px; margin:0 0 4px; } p.sub { color:#9aa0c8; margin:0 0 20px; }
+  h2 { font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:#9aa0c8; margin:22px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; }
+  .card { background:#181a30; border:1px solid #2a2d4d; border-radius:12px; padding:12px 8px 10px; text-align:center; }
+  .card canvas { display:block; margin:0 auto 6px; }
+  .card b { display:block; font-size:13px; } .card small { color:#9aa0c8; font-size:11px; }
+  .lvl { display:inline-block; background:#ffd23f; color:#1a1500; border-radius:6px; padding:1px 7px; font-weight:700; font-size:11px; margin-bottom:4px; }
+  .row { display:flex; gap:12px; } .row .card { flex:1; }
+</style></head><body>
+<h1>Blocchi extra</h1>
+<p class="sub">Ogni livello di "Pezzi extra" sblocca una forma, in quest'ordine. Le rotazioni sono automatiche.</p>
+<div class="grid" id="extra"></div>
+<h2>Speciali</h2>
+<div class="row" id="special"></div>
+<script src="../core.js"></script>
+<script>
+const T = window.TI;
+const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1', '#c0ca33', '#7e57c2', '#26c6da', '#ef6c00', '#d4e157', '#ec407a'];
+function mix(hex, to, t) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255]; return 'rgb(' + c.map((v) => Math.round(v + (to - v) * t)).join(',') + ')'; }
+function block3d(g, x, y, s, col) {
+  const p = 1, b = Math.max(2, Math.round(s * 0.2)), x0 = x + p, y0 = y + p, x1 = x + s - p, y1 = y + s - p;
+  const poly = (fill, pts) => { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+  poly(mix(col, 255, 0.55), [x0, y0, x1, y0, x1 - b, y0 + b, x0 + b, y0 + b]);
+  poly(mix(col, 255, 0.25), [x0, y0, x0 + b, y0 + b, x0 + b, y1 - b, x0, y1]);
+  poly(mix(col, 0, 0.3), [x1, y0, x1, y1, x1 - b, y1 - b, x1 - b, y0 + b]);
+  poly(mix(col, 0, 0.55), [x0, y1, x0 + b, y1 - b, x1 - b, y1 - b, x1, y1]);
+  g.fillStyle = col; g.fillRect(x0 + b, y0 + b, x1 - x0 - 2 * b, y1 - y0 - 2 * b);
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + b + 1, y0 + b + 1, Math.max(1, (x1 - x0 - 2 * b) * 0.4), 2);
+}
+function sparkle(g, x, y, s, diamond) {
+  const a = 0.85; g.fillStyle = 'rgba(255,255,255,' + a + ')'; const k = s * (diamond ? 0.16 : 0.11), cx = x + s * 0.65, cy = y + s * 0.3;
+  g.beginPath(); g.moveTo(cx, cy - k * 1.6); g.lineTo(cx + k * 0.4, cy - k * 0.4); g.lineTo(cx + k * 1.6, cy); g.lineTo(cx + k * 0.4, cy + k * 0.4); g.lineTo(cx, cy + k * 1.6); g.lineTo(cx - k * 0.4, cy + k * 0.4); g.lineTo(cx - k * 1.6, cy); g.lineTo(cx - k * 0.4, cy - k * 0.4); g.closePath(); g.fill();
+}
+  // Bomba: blocco quadrato scuro con una bomba disegnata sopra (sfera, miccia e scintilla).
+  function drawBomb(g, x, y, s) {
+    block3d(g, x, y, s, '#3a3f66');
+    const cx = x + s * 0.48, cy = y + s * 0.58, r = s * 0.24;
+    g.fillStyle = '#0d0e18'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.22, 0, 7); g.fill();
+    g.strokeStyle = '#d9b877'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.moveTo(cx + r * 0.4, cy - r * 0.8); g.quadraticCurveTo(cx + r * 0.8, cy - r * 1.3, cx + r * 1.1, cy - r * 1.2); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx + r * 1.15, cy - r * 1.25, Math.max(2, s * 0.07), 0, 7); g.fill();
+  }
+const NAMES = { C: 'Angolo', D: 'Domino', P: 'P', U: 'U', V: 'V', M: 'Singolo', Y: 'Y', Q: 'Quadrato', F: 'F', X: 'Croce' };
+const card = (cv, title, sub, lvl) => { const d = document.createElement('div'); d.className = 'card'; if (lvl) d.innerHTML = '<span class="lvl">Liv. ' + lvl + '</span>'; d.append(cv); d.insertAdjacentHTML('beforeend', '<b>' + title + '</b><small>' + sub + '</small>'); return d; };
+const S = 30;
+T.EXTRA.forEach((type, i) => {
+  const cs = T.PIECES[type][0], w = Math.max(...cs.map((p) => p[0])) + 1, h = Math.max(...cs.map((p) => p[1])) + 1;
+  const cv = document.createElement('canvas'); cv.width = 4 * S + 12; cv.height = 4 * S + 12; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, 0, cv.width, cv.height);
+  for (const [x, y] of cs) block3d(g, Math.round((cv.width - w * S) / 2) + x * S, Math.round((cv.height - h * S) / 2) + y * S, S, COLORS[T.TYPES.indexOf(type) + 1]);
+  document.getElementById('extra').append(card(cv, NAMES[type], (cs.length === 1 ? '1 blocco · 1×1' : type === 'Q' ? '9 blocchi · 3×3' : cs.length + ' blocchi'), i + 1));
+});
+const sp = document.getElementById('special');
+let cv = document.createElement('canvas'); cv.width = cv.height = 78; let g = cv.getContext('2d'); drawBomb(g, 9, 9, 60); sp.append(card(cv, 'Bomba', 'abilità · blocco 1×1 che esplode'));
+cv = document.createElement('canvas'); cv.width = cv.height = 78; g = cv.getContext('2d'); block3d(g, 12, 12, 54, '#ffc21a'); sparkle(g, 12, 12, 54, false); sp.append(card(cv, 'Blocco dorato', 'vale ×3 nella riga'));
+cv = document.createElement('canvas'); cv.width = cv.height = 78; g = cv.getContext('2d'); block3d(g, 12, 12, 54, '#7ee8ff'); sparkle(g, 12, 12, 54, true); sp.append(card(cv, 'Blocco di diamante', 'vale ×5 nella riga'));
+</script></body></html>
