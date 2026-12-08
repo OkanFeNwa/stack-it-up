@@ -2,11 +2,12 @@
   const T = window.TI, G = T.Guide;
   const $ = (id) => document.getElementById(id);
   const KEY = 'incremental-blocks-save';
-  const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1'];
+  const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1', '#c0ca33', '#7e57c2', '#26c6da', '#ef6c00', '#d4e157', '#ec407a'];
+  const colorOf = (id) => (id === T.GOLD ? '#ffc21a' : id === T.DIAMOND ? '#7ee8ff' : COLORS[id]);
   const SKILLS = {
-    skillBomb: { cd: 30, icon: 'crosshair' },
-    skillGold: { cd: 60, icon: 'star' },
-    skillTurbo: { cd: 45, icon: 'zap' },
+    skillBomb: { icon: 'crosshair' },
+    skillGold: { icon: 'star' },
+    skillTurbo: { icon: 'zap' },
   };
 
   function load() {
@@ -20,14 +21,14 @@
   const tr = (k) => T.t(S.lang, k);
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
-  let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0, gold = 0;
+  let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0 }, turbo = 0;
   let homeOpen = true, setOpen = false;
   const paused = () => homeOpen || setOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
   const mascotBlocks = () => !!(curMsg && curMsg.ok && !$('mascot').hidden);
 
-  const rnd = () => { const pool = lv('extraPieces') ? T.TYPES : T.STANDARD; return pool[Math.floor(Math.random() * pool.length)]; };
+  const rnd = () => { const pool = T.STANDARD.concat(T.EXTRA.slice(0, lv('extraPieces'))); return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
   const save = () => { try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
   const botUnlocked = () => lv('botUnlock') > 0;
@@ -154,25 +155,25 @@
     while (queue.length < 2) queue.push(rnd());
     if (!G.tutStep(S) && G.mascotAppears(S, 'overflow')) startMascot();
   }
-  function reward(lines, rows) {
+  function reward(lines, rows, mult) {
     if (!lines) return;
     if (G.tutStep(S)) { burst(rows, 0); sfx('clear', lines); bump(); evt('line'); return; } // nel tutorial non si guadagna nulla
     let pts = T.scoreForClear(S, lines);
-    if (gold > 0) pts *= 3;
+    pts = Math.round(pts * (mult || 1)); // oro e diamante pesano di più
     S.points += pts; S.earned += pts; S.lines += lines;
     burst(rows, pts); sfx('clear', lines); bump(); evt('line');
   }
   function placeAndNext() {
     const tutNow = !!G.tutStep(S);
     piece.y = T.dropY(board, piece);
+    if (piece.type === 'B') { explode(); S.pieces++; spawn(); return; } // la bomba non resta sul campo
     const r = T.lock(board, piece);
-    board = r.board; sfx('lock'); reward(r.cleared, r.rows);
+    board = r.board; sfx('lock'); reward(r.cleared, r.rows, r.mult);
     if (tutNow) {
       if (G.tutStep(S) === 'done') { spawn(); renderHint(); return; } // riga completata: schermata finale, si aspetta il clic
       if (G.tutStep(S) === 'line' && lineOn && !r.cleared) { say('tut_retry'); setupLine(); return; }
       spawn(); return;
     }
-    if (gold > 0) gold--;
     S.pieces++;
     if (G.mascotAppears(S, 'piece')) startMascot();
     spawn();
@@ -209,17 +210,37 @@
     if (!piece || T.collides(board, piece)) spawn();
   }
 
+  // Bomba: il blocco 1x1 distrugge tutto in un cerchio attorno a dove atterra, per pochi punti.
+  function explode() {
+    const r = T.bombRadius(S), cx = piece.x, cy = piece.y;
+    let n = 0;
+    for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) {
+      if (board.cells[y][x] && Math.hypot(x - cx, y - cy) <= r) {
+        board.cells[y][x] = 0; n++;
+        if (S.settings.effects && fx.parts.length < 150) for (let i = 0; i < 3; i++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 5, t: 0.6, c: ['#ff9f43', '#ffd23f', '#fff'][i] });
+      }
+    }
+    sfx('skill'); shake();
+    const pts = T.scoreForBlocks(S, n);
+    if (pts) { S.points += pts; S.earned += pts; if (S.settings.effects && fx.floats.length < 12) fx.floats.push({ x: cx + 0.5, y: cy, t: 0.9, s: '+' + T.fmt(pts) }); }
+  }
   function useSkill(id) {
     if (!lv(id) || cd[id] > 0 || paused()) return;
-    cd[id] = SKILLS[id].cd; sfx('skill');
     if (id === 'skillBomb') {
-      const top = board.cells.findIndex((r) => r.some(Boolean));
-      if (top < 0) return;
-      const rows = [];
-      for (let y = top; y < Math.min(board.h, top + 3); y++) { board.cells[y] = Array(board.w).fill(0); rows.push(y); }
-      shake(); reward(Math.min(2, rows.length), rows);
+      if (queue[0] === 'B') return; // c'è già una bomba in arrivo
+      queue[0] = 'B';
     }
-    if (id === 'skillGold') gold = 10;
+    if (id === 'skillGold') { // trasforma blocchi a caso in oro (e a volte in diamante)
+      const cells = [];
+      board.cells.forEach((row, y) => row.forEach((v, x) => { if (v && v < T.GOLD) cells.push([x, y]); }));
+      if (!cells.length) return;
+      for (let i = 0; i < T.goldBlocks(S) && cells.length; i++) {
+        const [x, y] = cells.splice(Math.floor(Math.random() * cells.length), 1)[0];
+        board.cells[y][x] = Math.random() < T.diamondChance(S) ? T.DIAMOND : T.GOLD;
+        if (S.settings.effects) for (let k = 0; k < 4 && fx.parts.length < 150; k++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, t: 0.6, c: '#fff6a8' });
+      }
+    }
+    cd[id] = T.skillCooldown(S, id); sfx('skill');
     if (id === 'skillTurbo') turbo = 8;
   }
 
@@ -227,16 +248,25 @@
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
     const touchUi = matchMedia('(max-width: 899px), (pointer: coarse)').matches; // spazio per i pulsanti a schermo
-    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240) - (S.mascot >= 2 ? 50 : 0)) / board.h)));
+    const cell = Math.max(14, Math.floor(Math.min(Math.min(420, innerWidth - 60) / board.w, (innerHeight - (touchUi ? 330 : 240) - (S.mascot >= 2 ? 50 : 0) - (Object.keys(SKILLS).some((id) => lv(id)) ? 64 : 0)) / board.h)));
     if (cv.width !== board.w * cell || cv.height !== board.h * cell) { cv.width = board.w * cell; cv.height = board.h * cell; }
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.strokeStyle = 'rgba(160,170,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); // griglia leggera
     for (let x = 1; x < board.w; x++) { ctx.moveTo(x * cell + 0.5, 0); ctx.lineTo(x * cell + 0.5, cv.height); }
     for (let y = 1; y < board.h; y++) { ctx.moveTo(0, y * cell + 0.5); ctx.lineTo(cv.width, y * cell + 0.5); }
     ctx.stroke();
-    const block = (x, y, id, a) => { ctx.globalAlpha = a; block3d(ctx, x * cell, y * cell, cell, COLORS[id]); ctx.globalAlpha = 1; };
+    const block = (x, y, id, a) => {
+      ctx.globalAlpha = a;
+      if (id < 0) drawBomb(ctx, x * cell, y * cell, cell); else { block3d(ctx, x * cell, y * cell, cell, colorOf(id)); if (id >= T.GOLD) sparkle(ctx, x * cell, y * cell, cell, id === T.DIAMOND); }
+      ctx.globalAlpha = 1;
+    };
     for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x]) block(x, y, board.cells[y][x], 1);
-    const id = T.TYPES.indexOf(piece.type) + 1;
+    const id = piece.type === 'B' ? -1 : T.TYPES.indexOf(piece.type) + 1;
+    if (piece.type === 'B') { // raggio dell'esplosione dove atterrerà la bomba
+      const gy = T.dropY(board, piece), r = T.bombRadius(S);
+      ctx.strokeStyle = 'rgba(255,159,67,.7)'; ctx.fillStyle = 'rgba(255,159,67,.12)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc((piece.x + 0.5) * cell, (gy + 0.5) * cell, (r + 0.5) * cell, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    }
     if (S.settings.ghost) { // anteprima di atterraggio, anche quando muove il bot
       const gy = T.dropY(board, piece);
       for (const [dx, dy] of T.cellsOf(piece)) block(piece.x + dx, gy + dy, id, 0.22);
@@ -268,9 +298,26 @@
     const type = queue[0]; if (!type) return;
     const cs = T.PIECES[type][0], c = 16;
     const w = Math.max(...cs.map((p) => p[0])) + 1, h = Math.max(...cs.map((p) => p[1])) + 1;
-    for (const [x, y] of cs) block3d(nctx, Math.round((nx.width - w * c) / 2) + x * c, Math.round((nx.height - h * c) / 2) + y * c, c, COLORS[T.TYPES.indexOf(type) + 1]);
+    for (const [x, y] of cs) {
+      const px = Math.round((nx.width - w * c) / 2) + x * c, py = Math.round((nx.height - h * c) / 2) + y * c;
+      if (type === 'B') drawBomb(nctx, px, py, c * 1.4); else block3d(nctx, px, py, c, COLORS[T.TYPES.indexOf(type) + 1]);
+    }
   }
 
+  // Bomba: sfera scura con miccia e scintilla. Oro/diamante: riflesso brillante sopra il blocco.
+  function drawBomb(g, x, y, s) {
+    const cx = x + s / 2, cy = y + s * 0.56, r = s * 0.36;
+    g.fillStyle = '#1b1d2e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.strokeStyle = '#4a4e7c'; g.lineWidth = Math.max(1, s * 0.05); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.22, 0, 7); g.fill();
+    g.strokeStyle = '#c9a86a'; g.lineWidth = Math.max(1.5, s * 0.07); g.beginPath(); g.moveTo(cx + r * 0.3, cy - r * 0.85); g.quadraticCurveTo(cx + r * 0.7, cy - r * 1.3, cx + r * 0.9, cy - r * 1.2); g.stroke();
+    g.fillStyle = Math.sin(performance.now() / 90) > 0 ? '#ffd23f' : '#ff5c5c'; g.beginPath(); g.arc(cx + r * 0.95, cy - r * 1.22, Math.max(2, s * 0.09), 0, 7); g.fill();
+  }
+  function sparkle(g, x, y, s, diamond) {
+    const t = performance.now() / 600 + x * 0.3 + y * 0.17, a = 0.45 + 0.4 * Math.sin(t);
+    g.fillStyle = 'rgba(255,255,255,' + a + ')'; const k = s * (diamond ? 0.16 : 0.11), cx = x + s * 0.65, cy = y + s * 0.3;
+    g.beginPath(); g.moveTo(cx, cy - k * 1.6); g.lineTo(cx + k * 0.4, cy - k * 0.4); g.lineTo(cx + k * 1.6, cy); g.lineTo(cx + k * 0.4, cy + k * 0.4); g.lineTo(cx, cy + k * 1.6); g.lineTo(cx - k * 0.4, cy + k * 0.4); g.lineTo(cx - k * 1.6, cy); g.lineTo(cx - k * 0.4, cy - k * 0.4); g.closePath(); g.fill();
+  }
   // Blocco "tridimensionale": faccia centrale + 4 bordi smussati chiari/scuri + riflesso.
   function mix(hex, to, t) {
     const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
@@ -372,7 +419,7 @@
   const shopIsOpen = () => (S.settings.shopOpen === undefined ? innerWidth >= 1100 : !!S.settings.shopOpen);
   let shopGrp = null;
   const grpsShown = () => { const v = T.shopView(S); return T.GROUPS.filter((g) => T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id))); };
-  const grpAffordable = (g) => { const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && S.points >= T.cost(u.id, lv(u.id))); };
+  const grpAffordable = (g) => { const v = T.shopView(S); return T.UPGRADES.some((u) => u.group === g && v.visible.includes(u.id) && lv(u.id) < u.max && !(u.requires && !lv(u.requires)) && S.points >= T.cost(u.id, lv(u.id))); };
   function paintShopTabs() {
     const gs = grpsShown(); if (!gs.includes(shopGrp)) shopGrp = gs[0] || null;
     const open = !$('side').classList.contains('collapsed');
@@ -401,15 +448,15 @@
     for (const g of T.GROUPS) {
       if (g !== shopGrp) continue;
       const rows = T.UPGRADES.filter((u) => u.group === g && view.visible.includes(u.id));
-      const teaser = T.UPGRADES.find((u) => u.group === g && u.id === (view.teaser && view.teaser.id));
-      if (!rows.length && !teaser) continue;
+      const teasers = T.UPGRADES.filter((u) => u.group === g && view.teaser && view.teaser.ids.includes(u.id));
+      if (!rows.length && !teasers.length) continue;
       if (g === 'bot' && botUnlocked()) {
         const r = el('div', 'up botsw'), lab = el('label', '', tr('botActive')), cb = el('input'); cb.type = 'checkbox'; cb.id = 'botSw'; cb.checked = botOn(); lab.htmlFor = 'botSw';
         cb.onchange = () => { S.settings.bot = cb.checked; botAcc = 0; save(); syncTouch(); };
         r.append(lab, cb); box.append(r);
       }
       for (const u of rows) box.append(upRow(u));
-      if (teaser) {
+      for (const _ of teasers) {
         const row = el('div', 'up teaser'); row.append(el('div', '', '???'), T.icon('lock', 16)); row.title = tr('locked'); box.append(row);
       }
     }
@@ -419,18 +466,34 @@
     const row = el('div', 'up'), name = el('div', '', tr('up_' + u.id));
     if (u.max > 1) name.append(el('small', '', tr('level') + ' ' + l));
     const b = el('button', S.mascot === 2 && u.id === 'botUnlock' ? 'pulse' : '', maxed ? tr('max') : T.fmt(c));
-    b.disabled = maxed || S.points < c; b.dataset.cost = c; b.dataset.max = maxed ? 1 : 0;
+    const need = u.requires && !lv(u.requires); // l'abilità va prima comprata
+    b.disabled = maxed || need || S.points < c; b.dataset.cost = c; b.dataset.max = (maxed || need) ? 1 : 0;
+    if (need) { b.textContent = '🔒'; b.title = tr('up_' + u.requires); }
     b.onclick = () => {
       const n = T.buy(S, u.id); if (!n) return;
       S = G.sync(n); sfx('buy'); applySize(); save(); lastKey = null; refreshLive(true);
     };
     row.append(name, b);
+    if (u.id === 'extraPieces') { row.classList.add('gate'); row.append(shapesPreview(l)); }
     const t = T.shopView(S).teaser; // barra della soglia: sotto l'upgrade da potenziare, non sotto quello che si sblocca
     if (t && t.from === u.id) {
       const bar = el('div', 'bar'), fill = el('i'); fill.style.width = Math.min(100, 100 * t.have / t.need) + '%'; bar.append(fill);
       bar.title = t.have + '/' + t.need; row.classList.add('gate'); row.append(bar, el('small', 'gl', t.have + '/' + t.need + ' → ???'));
     }
     return row;
+  }
+  // Anteprima delle 10 forme extra: quelle sbloccate colorate, le altre in ombra.
+  function shapesPreview(n) {
+    const box = el('div', 'shapes');
+    T.EXTRA.forEach((type, i) => {
+      const c = el('canvas'); c.width = c.height = 40; c.title = type; const g = c.getContext('2d');
+      const cs = T.PIECES[type][0], w = Math.max(...cs.map((p) => p[0])) + 1, h = Math.max(...cs.map((p) => p[1])) + 1, s = Math.floor(36 / Math.max(w, h, 3));
+      const col = COLORS[T.TYPES.indexOf(type) + 1]; g.globalAlpha = i < n ? 1 : 0.22;
+      for (const [x, y] of cs) block3d(g, Math.round((40 - w * s) / 2) + x * s, Math.round((40 - h * s) / 2) + y * s, s, i < n ? col : '#8a90c0');
+      if (i === n) c.classList.add('next');
+      box.append(c);
+    });
+    return box;
   }
   function buildSkills() {
     const box = $('skills'); box.replaceChildren();
@@ -528,7 +591,7 @@
   let lastKey = null;
   function refreshLive(force) {
     const s2 = G.sync(S); if (s2 !== S) { S = s2; lastKey = null; }
-    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.id + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
+    const v = T.shopView(S), key = v.visible.join() + '|' + (v.teaser ? v.teaser.ids.join('') + v.teaser.have : '') + '|' + S.mascot + '|' + S.lang + '|' + S.muted;
     if (key !== lastKey || force) { lastKey = key; buildAll(); }
     syncTouch(); renderMascot(); if (curMsg && curMsg.id === 'shop') $('bubbleText').textContent = mascotText(curMsg);
     $('points').textContent = T.fmt(S.points); $('timer').textContent = fmtTime(S.time);
@@ -536,7 +599,7 @@
     for (const b of $('shopTabs').children) b.classList.toggle('alert', grpAffordable(b.dataset.g)); // pallino: c'è qualcosa da comprare
     for (const id of Object.keys(SKILLS)) {
       const b = $('sk_' + id); if (!b) continue;
-      b.disabled = cd[id] > 0; b.querySelector('.cd').style.width = (cd[id] / SKILLS[id].cd) * 100 + '%';
+      b.disabled = cd[id] > 0; b.querySelector('.cd').style.width = (cd[id] / (T.skillCooldown(S, id) || 1)) * 100 + '%';
     }
   }
 
@@ -579,7 +642,7 @@
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
 
   function applyState() {
-    board = null; piece = null; queue = []; plan = null; lineOn = false; botAcc = 0; gold = 0; turbo = 0;
+    board = null; piece = null; queue = []; plan = null; lineOn = false; botAcc = 0; turbo = 0;
     for (const k in cd) cd[k] = 0;
     if (G.tutStep(S) === 'done') S = G.tutSkip(S);
     if (!T.STRINGS[S.lang]) S.lang = T.detectLang(navigator.language);
@@ -681,7 +744,7 @@
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
     let fallEvery = 0.9; // secondi per riga; col bot cresce la velocità di caduta
     if (botOn()) {
-      const bl = T.botLevel(S), f = turbo > 0 ? 3 : 1, t0 = performance.now();
+      const bl = T.botLevel(S), f = turbo > 0 ? T.turboMult(S) : 1, t0 = performance.now();
       botAcc += dt * bl.actionsPerSec * f;
       while (botAcc >= 1 && performance.now() - t0 < 8) { botAct(); botAcc--; }
       botAcc = Math.min(botAcc, 5); // niente accumulo infinito se il computer non regge

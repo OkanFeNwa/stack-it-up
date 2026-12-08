@@ -47,7 +47,7 @@
   /* abilità */
   #skills { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
   .skill { position:relative; overflow:hidden; display:flex; align-items:center; gap:8px; padding:6px 10px; text-align:left; }
-  .skill small { display:block; color:var(--dim); font-size:11px; }
+  .skill small { display:none; } /* la descrizione resta nel tooltip */
   .skill .cd { position:absolute; left:0; bottom:0; height:3px; background:var(--acc); }
 
   /* negozio */
@@ -225,6 +225,7 @@
   @media (max-width: 420px) { .hi .box { width:96px; } #hud { gap:8px; } }
   /* upgrade: cassetto ancorato al bordo sinistro, richiudibile */
   main { justify-content:center; }
+  #side:not([hidden]) ~ #left { padding-bottom:56px; } /* spazio per la barra delle schede */
   #side { --tabh:50px; position:fixed; left:0; top:59px; bottom:var(--tabh); width:min(340px, 88vw); max-width:none; z-index:24; display:flex; flex-direction:column; pointer-events:none; }
   #side #shop { pointer-events:auto; margin:0; flex:1 1 auto; min-height:0; overflow-y:auto; border-radius:0; border-width:0 1px 0 0; box-shadow:6px 0 24px rgba(0,0,0,.35); background:linear-gradient(180deg, rgba(31,34,64,.97), rgba(20,22,40,.98)); transition:transform .3s cubic-bezier(.3,.9,.3,1), opacity .25s; }
   #side.collapsed #shop { transform:translateX(-100%); opacity:0; visibility:hidden; pointer-events:none; transition:transform .3s, opacity .25s, visibility 0s .3s; }
@@ -236,7 +237,7 @@
   #shopTabs button.on { color:var(--fg); }
   #shopTabs button.on::before { content:''; position:absolute; top:0; left:22%; right:22%; top:4px; height:3px; border-radius:3px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
   #side.collapsed #shopTabs button.on { color:var(--dim); } #side.collapsed #shopTabs button.on::before { opacity:0; }
-  #shopTabs button.alert::after { content:''; position:absolute; top:50%; margin-top:-3px; left:calc(50% + 26px); width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); animation:pulse 1.4s infinite; }
+  #shopTabs button.alert::after { content:''; display:inline-block; vertical-align:middle; margin:-2px 0 0 7px; width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); animation:pulse 1.4s infinite; }
   @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:calc(90px + var(--tabh)); } body.tb #shopTabs { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
 </style>
 </head>

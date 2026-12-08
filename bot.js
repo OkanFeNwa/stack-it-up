@@ -40,6 +40,9 @@
   }
 
   function chooseMove(b, type, level, rng, nextType) {
+    if (type === 'B') { // la bomba va sopra la colonna più alta: distrugge più blocchi
+      const h = colHeights(b); return { rot: 0, x: h.indexOf(Math.max(...h)) };
+    }
     const all = moves(b, type);
     if (!all.length) return { rot: 0, x: 0 };
     if (rng() < level.noise && Math.max(...colHeights(b)) <= b.h - 5) { // vicino al bordo il bot "si concentra"

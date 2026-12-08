@@ -23,8 +23,9 @@
       botActive: 'Bot active',
       up_botUnlock: 'Unlock bot', up_botSpeed: 'Bot speed', up_botIntel: 'Bot intelligence', up_lookahead: 'Bot foresight',
       up_boardW: 'Board width', up_boardH: 'Board height', up_blockValue: 'Block value', up_lineMult: 'Line multiplier',
-      up_extraPieces: 'Extra pieces', up_skillBomb: 'Bomb', up_skillGold: 'Gold pieces', up_skillTurbo: 'Turbo',
-      d_skillBomb: 'Clears the top 3 rows of the stack', d_skillGold: 'Next 10 pieces score ×3', d_skillTurbo: 'Bot ×3 speed for 8 s',
+      up_extraPieces: 'Extra pieces', up_skillBomb: 'Bomb', up_skillGold: 'Gold', up_skillTurbo: 'Turbo',
+      d_skillBomb: "Next piece is a bomb: it blows up blocks around where it lands", d_skillGold: "Turns some blocks gold (×3) — diamonds ×5", d_skillTurbo: "Bot ×2 up to ×5 speed for 8 s",
+      up_bombCd: "Bomb cooldown", up_bombArea: "Bomb radius", up_goldCount: "Transmutation", up_goldValue: "Diamond blocks",
     },
     it: {
       title: 'Blocchi Incrementali', subtitle: 'Impila. Automatizza. Cresci.', play: 'Gioca', continue: 'Continua', settings: 'Impostazioni', back: 'Indietro',
@@ -49,8 +50,9 @@
       botActive: 'Bot attivo',
       up_botUnlock: 'Sblocca il bot', up_botSpeed: 'Velocità bot', up_botIntel: 'Intelligenza bot', up_lookahead: 'Lungimiranza del bot',
       up_boardW: 'Larghezza campo', up_boardH: 'Altezza campo', up_blockValue: 'Valore blocchi', up_lineMult: 'Moltiplicatore righe',
-      up_extraPieces: 'Pezzi extra', up_skillBomb: 'Bomba', up_skillGold: "Pezzi d'oro", up_skillTurbo: 'Turbo',
-      d_skillBomb: 'Cancella le 3 righe più alte della pila', d_skillGold: 'I prossimi 10 pezzi valgono ×3', d_skillTurbo: 'Bot a velocità ×3 per 8 s',
+      up_extraPieces: 'Pezzi extra', up_skillBomb: 'Bomba', up_skillGold: "Oro", up_skillTurbo: 'Turbo',
+      d_skillBomb: "Il prossimo pezzo è una bomba: distrugge i blocchi attorno a dove cade", d_skillGold: "Trasforma dei blocchi in oro (×3), a volte in diamante (×5)", d_skillTurbo: "Bot da ×2 fino a ×5 di velocità per 8 s",
+      up_bombCd: "Ricarica bomba", up_bombArea: "Raggio bomba", up_goldCount: "Trasmutazione", up_goldValue: "Blocchi di diamante",
     },
     es: {
       title: 'Bloques Incrementales', subtitle: 'Apila. Automatiza. Crece.', play: 'Jugar', continue: 'Continuar', settings: 'Ajustes', back: 'Atrás',
@@ -76,7 +78,8 @@
       up_botUnlock: 'Desbloquear bot', up_botSpeed: 'Velocidad del bot', up_botIntel: 'Inteligencia del bot', up_lookahead: 'Previsión del bot',
       up_boardW: 'Ancho del tablero', up_boardH: 'Alto del tablero', up_blockValue: 'Valor de bloques', up_lineMult: 'Multiplicador de líneas',
       up_extraPieces: 'Piezas extra', up_skillBomb: 'Bomba', up_skillGold: 'Piezas de oro', up_skillTurbo: 'Turbo',
-      d_skillBomb: 'Borra las 3 filas más altas de la pila', d_skillGold: 'Las próximas 10 piezas valen ×3', d_skillTurbo: 'Bot a velocidad ×3 durante 8 s',
+      d_skillBomb: "La próxima pieza es una bomba: destruye los bloques a su alrededor", d_skillGold: "Convierte bloques en oro (×3), a veces en diamante (×5)", d_skillTurbo: "Bot de ×2 hasta ×5 de velocidad durante 8 s",
+      up_bombCd: "Recarga de la bomba", up_bombArea: "Radio de la bomba", up_goldCount: "Transmutación", up_goldValue: "Bloques de diamante",
     },
     fr: {
       title: 'Blocs Incrémentaux', subtitle: 'Empile. Automatise. Progresse.', play: 'Jouer', continue: 'Continuer', settings: 'Paramètres', back: 'Retour',
@@ -102,7 +105,8 @@
       up_botUnlock: 'Débloquer le bot', up_botSpeed: 'Vitesse du bot', up_botIntel: 'Intelligence du bot', up_lookahead: 'Prévoyance du bot',
       up_boardW: 'Largeur du plateau', up_boardH: 'Hauteur du plateau', up_blockValue: 'Valeur des blocs', up_lineMult: 'Multiplicateur de lignes',
       up_extraPieces: 'Pièces supplémentaires', up_skillBomb: 'Bombe', up_skillGold: "Pièces d'or", up_skillTurbo: 'Turbo',
-      d_skillBomb: 'Efface les 3 lignes les plus hautes', d_skillGold: 'Les 10 prochaines pièces valent ×3', d_skillTurbo: 'Bot ×3 plus rapide pendant 8 s',
+      d_skillBomb: "La prochaine pièce est une bombe : elle détruit les blocs autour d'elle", d_skillGold: "Transforme des blocs en or (×3), parfois en diamant (×5)", d_skillTurbo: "Bot de ×2 jusqu'à ×5 plus rapide pendant 8 s",
+      up_bombCd: "Recharge de la bombe", up_bombArea: "Rayon de la bombe", up_goldCount: "Transmutation", up_goldValue: "Blocs de diamant",
     },
     de: {
       title: 'Inkrementelle Blöcke', subtitle: 'Stapeln. Automatisieren. Wachsen.', play: 'Spielen', continue: 'Weiter', settings: 'Einstellungen', back: 'Zurück',
@@ -128,7 +132,8 @@
       up_botUnlock: 'Bot freischalten', up_botSpeed: 'Bot-Tempo', up_botIntel: 'Bot-Intelligenz', up_lookahead: 'Weitsicht des Bots',
       up_boardW: 'Spielfeldbreite', up_boardH: 'Spielfeldhöhe', up_blockValue: 'Blockwert', up_lineMult: 'Reihen-Multiplikator',
       up_extraPieces: 'Extra-Teile', up_skillBomb: 'Bombe', up_skillGold: 'Goldteile', up_skillTurbo: 'Turbo',
-      d_skillBomb: 'Löscht die obersten 3 Reihen', d_skillGold: 'Die nächsten 10 Teile zählen ×3', d_skillTurbo: 'Bot 8 s lang ×3 schneller',
+      d_skillBomb: "Das nächste Teil ist eine Bombe: sie sprengt Blöcke um die Landestelle", d_skillGold: "Macht Blöcke zu Gold (×3), manchmal Diamant (×5)", d_skillTurbo: "Bot ×2 bis ×5 schneller für 8 s",
+      up_bombCd: "Bomben-Abklingzeit", up_bombArea: "Bombenradius", up_goldCount: "Umwandlung", up_goldValue: "Diamantblöcke",
     },
   };
   const t = (lang, key) => (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;

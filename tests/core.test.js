@@ -39,3 +39,13 @@ test('7 pezzi standard + extra, tutti normalizzati e con 4 rotazioni', () => {
     for (const r of C.PIECES[t]) assert.ok(Math.min(...r.map((c) => c[0])) === 0 && Math.min(...r.map((c) => c[1])) === 0);
   }
 });
+
+test('oro e diamante pesano di più nel moltiplicatore della riga', () => {
+  const b = C.newBoard(5, 1); b.cells[0] = [C.GOLD, C.DIAMOND, 1, 0, 0];
+  const r = C.lock(b, { type: 'D', rot: 0, x: 3, y: 0 }); // riga completa: (3+5+1+1+1)/5
+  assert.equal(r.cleared, 1); assert.ok(Math.abs(r.mult - 2.2) < 1e-9);
+});
+test('ci sono 10 pezzi extra e la bomba è un solo blocco', () => {
+  assert.equal(C.EXTRA.length, 10); assert.equal(C.PIECES.B[0].length, 1);
+  assert.ok(!C.TYPES.includes('B'));
+});

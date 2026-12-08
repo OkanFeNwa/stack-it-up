@@ -7,13 +7,22 @@
     Z: [[0, 0], [1, 0], [1, 1], [2, 1]],
     J: [[0, 0], [0, 1], [1, 1], [2, 1]],
     L: [[2, 0], [0, 1], [1, 1], [2, 1]],
-    // Pezzi extra (sbloccati con l'upgrade "extraPieces")
+    // Pezzi extra: ogni livello di "extraPieces" ne sblocca uno, in quest'ordine
+    C: [[0, 0], [0, 1], [1, 1]],
+    D: [[0, 0], [1, 0]],
     P: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]],
     U: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
     V: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]],
+    W: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]],
+    Y: [[1, 0], [0, 1], [1, 1], [1, 2], [1, 3]],
+    N: [[1, 0], [1, 1], [0, 2], [1, 2], [0, 3]],
+    F: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
     X: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
+    B: [[0, 0]], // la bomba (abilità): un solo blocco, non è nei pezzi normali
   };
-  const STANDARD = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'], EXTRA = ['P', 'U', 'V', 'X'];
+  const STANDARD = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'], EXTRA = ['C', 'D', 'P', 'U', 'V', 'W', 'Y', 'N', 'F', 'X'];
+  // Blocchi speciali sul campo: oro vale 3x, diamante 5x quando la riga viene completata.
+  const GOLD = 100, DIAMOND = 101, CELL_VALUE = { 100: 3, 101: 5 };
   const norm = (c) => {
     const mx = Math.min(...c.map((p) => p[0])), my = Math.min(...c.map((p) => p[1]));
     return c.map(([x, y]) => [x - mx, y - my]);
@@ -64,8 +73,10 @@
     cells.forEach((r, y) => { if (r.every(Boolean)) rows.push(y); });
     const kept = cells.filter((r) => !r.every(Boolean));
     const cleared = b.h - kept.length;
+    // moltiplicatore medio delle righe completate (oro/diamante pesano di più)
+    const mult = rows.length ? rows.reduce((s, y) => s + cells[y].reduce((a, v) => a + (CELL_VALUE[v] || 1), 0) / b.w, 0) / rows.length : 1;
     while (kept.length < b.h) kept.unshift(Array(b.w).fill(0));
-    return { board: { w: b.w, h: b.h, cells: kept }, cleared, rows };
+    return { board: { w: b.w, h: b.h, cells: kept }, cleared, rows, mult };
   }
 
   // Ancorato in basso a sinistra; se si rimpicciolisce, i blocchi fuori vengono tagliati.
@@ -76,7 +87,7 @@
     return n;
   }
 
-  const api = { PIECES, TYPES, STANDARD, EXTRA, newBoard, collides, rotate, dropY, lock, resize, cellsOf };
+  const api = { PIECES, TYPES, STANDARD, EXTRA, GOLD, DIAMOND, newBoard, collides, rotate, dropY, lock, resize, cellsOf };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();
