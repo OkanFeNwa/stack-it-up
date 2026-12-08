@@ -304,7 +304,7 @@
     }
   }
 
-  // TNT in stile pixel: tre candelotti cremisi con una fascia bianca a righe nere e la scritta a pixel; lampeggia come se fosse innescata.
+  // TNT in stile pixel: tre candelotti cremisi con una fascia bianca bordata di nero e la scritta a pixel; lampeggia come se fosse innescata.
   const TNT_FONT = { T: ['111', '010', '010', '010', '010'], N: ['1001', '1101', '1011', '1001', '1001'] };
   function drawBomb(g, x, y, s) {
     const t = performance.now() / 1000, u = s / 16;
@@ -316,8 +316,7 @@
       g.fillStyle = '#9a1a2d'; g.fillRect(cx + w - u * 1.3, y, u * 0.9, s);
     }
     g.fillStyle = '#ececec'; g.fillRect(x, y + 4.5 * u, s, 7 * u); // fascia bianca
-    g.fillStyle = '#ffe17a';     g.fillStyle = '#1a1a1a'; // bordi a righe nere (righe nere)
-    for (let i = 0; i < 8; i++) { g.fillRect(x + i * 2 * u, y + 4.5 * u, u, 0.8 * u); g.fillRect(x + i * 2 * u + u, y + 10.7 * u, u, 0.8 * u); }
+    g.fillStyle = '#ffe17a';     g.fillStyle = '#1a1a1a'; g.fillRect(x, y + 4.5 * u, s, 0.8 * u); g.fillRect(x, y + 10.7 * u, s, 0.8 * u); // bordo nero pieno della fascia
     // scritta TNT: T (3 colonne), N (4), T (3) con uno spazio in mezzo: 12 colonne
     const px = 0.85 * u, w0 = 12 * px, ox = x + (s - w0) / 2, oy = y + 8 * u - 2.5 * px;
     g.fillStyle = '#1a1a1a';
