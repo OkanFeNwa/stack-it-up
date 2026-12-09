@@ -667,8 +667,12 @@
     if (h.hidden) return;
     $('hintSkip').textContent = step === 'done' ? tr('tut_start') : tr('skip'); $('hintSkip').classList.toggle('primary', step === 'done');
     if (step === 'done') setTimeout(() => { if (!$('hint').hidden) $('hintSkip').focus({ preventScroll: true }); }, 50);
-    $('hintText').textContent = '(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step);
-    const acts = { move: ['left', 'right'], rotate: ['rotate'], soft: ['soft'], drop: ['hard'], line: ['left', 'right', 'hard'], done: [] }[step];
+    // nel testo, {left}, {rotate}... diventano i tasti attualmente impostati per quell'azione
+    $('hintText').replaceChildren(...('(' + (S.tut + 1) + '/' + G.TUT.length + ') ' + tr('tut_' + step)).split(/(\{\w+\})/).map((p) => {
+      const m = /^\{(\w+)\}$/.exec(p); if (!m) return document.createTextNode(p);
+      return keycap(firstKey(m[1]) ? keyName(firstKey(m[1])) : '?', m[1]);
+    }));
+    const acts = step === 'line' ? ['left', 'right', 'hard'] : []; // il passo sulle righe non cita i tasti nel testo: restano accanto
     $('hintKeys').replaceChildren(...acts.map((act) => keycap(firstKey(act) ? keyName(firstKey(act)) : '?', act)));
   }
   for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.style.setProperty('--a', i * 30 + 'deg'); s.style.setProperty('--d', (90 + (i % 3) * 25) + 'px'); $('sparks').append(s); }

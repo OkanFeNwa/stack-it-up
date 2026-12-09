@@ -109,6 +109,13 @@
   #tabs button { border:0; border-bottom:2px solid transparent; border-radius:6px 6px 0 0; background:none; color:var(--dim); padding:8px 14px; }
   #tabs button.on { color:var(--acc); border-bottom-color:var(--acc); }
   #settings .card { width:min(440px, 92vw); height:min(520px, 92vh); display:flex; flex-direction:column; }
+  @media (max-width:640px) {
+    #settings .card { width:94vw; padding:18px 14px; }
+    .tabpanel { overflow-x:hidden; } .row { gap:10px; }
+    #setVolL, #setMusicL, #setSfxL { flex:none; width:84px; }
+    .vol { flex:1; min-width:0; gap:8px; } .vol input[type=range] { flex:1; width:auto; min-width:0; } .pct input { width:46px; }
+    #tabs { gap:0; } #tabs button { flex:1 1 auto; min-width:0; padding:8px 4px; font-size:14px; white-space:nowrap; }
+  }
   .tabpanel { flex:1; overflow-y:auto; } .tabpanel .row:first-child { border-top:0; }
   .vol { display:flex; align-items:center; gap:10px; }
   .pct { display:flex; align-items:center; gap:2px; color:var(--dim); }
