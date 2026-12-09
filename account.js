@@ -22,12 +22,20 @@
 
   const cloud = {
     // cb({uid, email}) all'avvio e a ogni accesso/uscita; cb(null) se nessuno è collegato.
-    async watch(cb) { await load(); au.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email || '' } : null)); },
+    async watch(cb) { await load(); au.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email || '', google: (u.providerData || []).some((p) => p.providerId === 'google.com') } : null)); },
     async google() { await load(); await au.signInWithPopup(auth, new au.GoogleAuthProvider()); },
     async signIn(email, pw) { await load(); await au.signInWithEmailAndPassword(auth, email, pw); },
     async signUp(email, pw) { await load(); await au.createUserWithEmailAndPassword(auth, email, pw); },
     async reset(email) { await load(); await au.sendPasswordResetEmail(auth, email); },
     async signOut() { await load(); await au.signOut(auth); },
+    // Elimina il salvataggio online e l'account. Prima si conferma l'identità (popup Google o password), come richiede Firebase.
+    async deleteAccount(pw) {
+      await load(); const u = auth.currentUser, uid = u.uid;
+      if ((u.providerData || []).some((p) => p.providerId === 'google.com')) await au.reauthenticateWithPopup(u, new au.GoogleAuthProvider());
+      else await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(u.email, pw || ''));
+      await fs.deleteDoc(fs.doc(db, 'saves', uid));
+      await au.deleteUser(u);
+    },
     // Salvataggio online: un documento per utente, saves/{uid}.
     async pull() {
       await load(); const snap = await fs.getDoc(fs.doc(db, 'saves', uidNow()));

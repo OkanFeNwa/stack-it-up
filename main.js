@@ -765,6 +765,7 @@
   function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
   $('gear').onclick = $('homeSettings').onclick = openSettings;
+  $('homeAcct').onclick = () => { openSettings(); showTab('data'); };
   $('pHome').onclick = () => { closeSettings(); openHome(); };
   $('setBack').onclick = closeSettings;
   $('ptreeClose').onclick = closeTree;
@@ -833,7 +834,7 @@
   let meta = {}; try { meta = JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) {}
   const setMeta = (m) => { meta = m; try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch (e) {} };
   let acct = null, acctSt = 'idle', acctMsg = '', acctErr = false, acctAt = 0, syncBusy = false, conflict = null, lastPush = 0, lastPull = 0;
-  let accEmail = '', accPass = '', acctKey = '';
+  let accEmail = '', accPass = '', acctKey = '', acctAsk = false, delPass = '';
   const localText = () => T.serialize(S), sigOf = (t) => TI_.hashText(t);
   const errKey = (e) => ({ 'auth/invalid-credential': 'errCreds', 'auth/wrong-password': 'errCreds', 'auth/user-not-found': 'errCreds', 'auth/invalid-login-credentials': 'errCreds',
     'auth/email-already-in-use': 'errExists', 'auth/weak-password': 'errWeak', 'auth/invalid-email': 'errEmail', 'auth/missing-email': 'errEmail',
@@ -890,7 +891,7 @@
   $('syncUse').onclick = () => { const c = conflict; endConflict(); try { applyCloud(c); } catch (e) { acctSt = 'err'; } renderAcct(true); };
 
   function onAuth(u) {
-    acct = u; acctSt = u ? 'idle' : 'off'; acctMsg = ''; acctErr = false;
+    acct = u; acctSt = u ? 'idle' : 'off'; acctMsg = ''; acctErr = false; acctAsk = false; delPass = '';
     try { if (u) localStorage.setItem(HINT_KEY, '1'); else localStorage.removeItem(HINT_KEY); } catch (e) {}
     renderAcct(true); if (u) syncNow();
   }
@@ -906,7 +907,8 @@
   // Costruisce il riquadro "Account" nella scheda Dati; si ricostruisce solo se cambia qualcosa (così non cancella ciò che si sta scrivendo).
   function renderAcct(force) {
     const box = $('acct'); if (!box) return;
-    const key = [S.lang, acct && acct.uid, acctSt, acctMsg, acctErr, acctAt].join('|');
+    $('homeAcct').textContent = acct ? tr('acct') + ': ' + (acct.email || '') : tr('acctHome');
+    const key = [S.lang, acct && acct.uid, acctSt, acctMsg, acctErr, acctAt, acctAsk].join('|');
     if (key === acctKey && !force) return; acctKey = key;
     const field = (type, ph, val, ac, set) => { const i = el('input'); i.type = type; i.placeholder = ph; i.value = val; i.autocomplete = ac; i.oninput = () => set(i.value); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); if (!acct) $('acctIn').click(); } }; return i; };
     const btn = (id, text, cls, fn) => { const b = el('button', cls, text); b.id = id; b.onclick = fn; return b; };
@@ -921,11 +923,20 @@
       const forgot = btn('acctForgot', tr('acctForgot'), 'link', () => { if (!accEmail.trim()) return acctSay('acctNeedEmail', true); acctDo(() => CL.reset(accEmail.trim()), 'acctSent'); });
       for (const b of [g, ...btns.children, forgot]) b.disabled = busy;
       const g2 = el('div', 'btns'); g2.append(g);
-      box.append(el('p', '', tr('acctIntro')), g2, el('div', 'or', tr('acctOr')), fld, btns, forgot, st);
+      box.append(el('p', '', tr('acctIntro')), g2, el('div', 'or', tr('acctOr')), fld, btns, forgot, el('p', '', tr('acctNoLogin')), st);
+    } else if (acctAsk) {
+      const yes = btn('acctDelYes', tr('acctDelYes'), 'danger', () => acctDo(async () => { await CL.deleteAccount(delPass); setMeta({}); try { localStorage.removeItem(HINT_KEY); } catch (e) {} }, 'acctDeleted'));
+      const no = btn('acctDelNo', tr('acctDelNo'), '', () => { acctAsk = false; delPass = ''; acctSay(''); });
+      for (const b of [yes, no]) b.disabled = busy;
+      const btns = el('div', 'btns'); btns.append(yes, no);
+      box.append(el('p', '', tr('acctDelAsk')));
+      if (!acct.google) { const fld = el('div', 'fld'); fld.append(field('password', tr('acctPass'), delPass, 'current-password', (v) => { delPass = v; })); box.append(fld); }
+      box.append(btns); if (acctMsg) box.append(st);
     } else {
       const btns = el('div', 'btns'); btns.append(btn('acctSync', tr('acctNow'), '', () => syncNow()), btn('acctOut', tr('acctOut'), '', () => acctDo(async () => { await CL.signOut(); })));
-      for (const b of btns.children) b.disabled = busy;
-      box.append(el('p', '', tr('acctAs').replace('{email}', acct.email || '')), btns, st);
+      const del = el('div', 'btns'); del.append(btn('acctDel', tr('acctDelete'), 'danger', () => { acctAsk = true; acctSay(''); }));
+      for (const b of [...btns.children, ...del.children]) b.disabled = busy;
+      box.append(el('p', '', tr('acctAs').replace('{email}', acct.email || '')), btns, del, st);
     }
   }
   // all'avvio: se in passato si è fatto l'accesso, si ricollega l'account in automatico
