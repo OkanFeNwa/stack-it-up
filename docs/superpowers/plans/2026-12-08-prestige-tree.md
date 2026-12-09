@@ -8,7 +8,7 @@
 
 ## Global Constraints
 - Id esistenti (`pIncome`, `pCost`, `pStart`, `pBot`) invariati; `plv` validato come interi ≥ 0.
-- Testi in 5 lingue (en, it, es, fr, de). Nessuna menzione del "regalo".
+- Testi in 5 lingue (en, it, es, fr, de).
 - Nessun `confirm()`; conferma rinascita in pagina come oggi.
 
 ## Review Focus

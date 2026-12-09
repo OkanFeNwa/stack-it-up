@@ -1,4 +1,4 @@
-# Tetris Incrementale — design
+# Stack It Up — design
 
 ## Intento
 Gioco incrementale da browser a tema Tetris. Si parte giocando a mano, dopo pochi minuti si sblocca un bot che gioca da solo e il resto del gioco è farlo diventare più veloce e più intelligente, ingrandire il campo e sbloccare forme, abilità e valore dei blocchi. Deve durare a lungo (ore) ed essere semplice da capire.
@@ -30,7 +30,7 @@ Possibile evoluzione futura: 1 → 2 (campi extra calcolati come "resa al second
 ## Mie scelte (da correggere)
 - Singolo `index.html` con JavaScript puro e canvas, nessuna libreria; salvataggio in `localStorage`.
 - Selettore di lingua (richiesto dall'utente). Tutti i testi stanno in un dizionario per lingua nello stesso file; lingua iniziale dal browser, scelta salvata. Lingue iniziali (mia scelta): italiano, inglese, spagnolo, francese, tedesco; aggiungerne è aggiungere un blocco di testi.
-- Nome: titolo provvisorio "Tetris Incrementale" (nome definitivo da scegliere, è una stringa nel dizionario). Il nome "Tetris" è un marchio registrato: per un regalo privato va bene, ma un titolo diverso evita problemi se il link circola.
+- Nome: "Stack It Up" (è una stringa nel dizionario). Il nome "Tetris" è un marchio registrato: si evita nel titolo e nei testi pubblici.
 - Campo iniziale piccolo (circa 6x12), da ingrandire con gli upgrade.
 - Forme: si parte dai 7 tetramini standard del Tetris (I, O, T, S, Z, J, L). Gli upgrade sbloccano poi pezzi extra (es. pentamini, pezzi speciali).
 - Hosting (da decidere): file statico, vedi sezione sotto.

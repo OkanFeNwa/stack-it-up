@@ -52,7 +52,7 @@
       grp_bot: 'Bot', grp_score: 'Punteggio', grp_field: 'Campo', grp_skills: 'Abilità',
       botActive: 'Bot attivo',
       grp_prestige: "Prestigio", pr_pp: "Punti prestigio", pr_mult: "bonus permanente", pr_btn: "Rinasci per +{n} PP", pr_go: "Rinasci", pr_yes: "Conferma la rinascita", pr_need: "Raggiungi {n} punti in una partita per rinascere", pr_warn: "Azzera punti, upgrade e campo. Restano i punti prestigio e i loro upgrade.", pr_done: "Rinato! +{n} punti prestigio",
-      up_pIncome: "Eredità", d_pIncome: "+30% punti per livello", up_pCost: "Sconto", d_pCost: "−6% sui costi degli upgrade per livello", up_pStart: "Capitale iniziale", d_pStart: "Ogni partita inizia con punti in regalo", up_pBot: "Bot ereditato", d_pBot: "Ogni partita inizia col bot già sbloccato",
+      up_pIncome: "Eredità", d_pIncome: "+30% punti per livello", up_pCost: "Sconto", d_pCost: "−6% sui costi degli upgrade per livello", up_pStart: "Capitale iniziale", d_pStart: "Ogni partita inizia con punti bonus", up_pBot: "Bot ereditato", d_pBot: "Ogni partita inizia col bot già sbloccato",
       up_botUnlock: 'Sblocca il bot', up_botSpeed: 'Velocità bot', up_botIntel: 'Intelligenza bot', up_lookahead: 'Lungimiranza del bot',
       up_boardW: 'Larghezza campo', up_boardH: 'Altezza campo', up_blockValue: 'Valore blocchi', up_lineMult: 'Moltiplicatore righe',
       up_extraPieces: 'Pezzi extra', up_skillBomb: 'Bomba', up_skillGold: "Oro", up_skillTurbo: 'Turbo',
