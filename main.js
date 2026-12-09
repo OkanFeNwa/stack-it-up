@@ -605,7 +605,7 @@
     const gain = n.pp - (S.pp || 0);
     S = G.sync(n); prAsk = false; shopGrp = 'bot';
     board = null; piece = null; queue = []; plan = null; botAcc = 0; turbo = 0; for (const k in cd) cd[k] = 0;
-    applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); $('msg').textContent = tr('pr_done').replace('{n}', gain); openTree();
+    applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); $('msg').textContent = tr('pr_done').replace('{n}', gain); openTree(); pushSoon(true);
   }
   function upRow(u) {
     const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l, S);
@@ -734,7 +734,7 @@
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
-    $('lang').value = S.lang;
+    $('lang').value = S.lang; renderAcct();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -783,6 +783,7 @@
   }
   $('setVol').onchange = $('setSfx').onchange = $('setVolN').onchange = $('setSfxN').onchange = () => sfx('buy');
   function showTab(name) {
+    if (name === 'data') ensureWatch();
     askReset(false);
     if (rebind) { rebind = null; buildControls(); }
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === name);
@@ -824,6 +825,115 @@
     };
     rd.readAsText(f);
   };
+
+  // ---------- account e sincronizzazione online ----------
+  // Il salvataggio locale resta la fonte principale: l'account ne tiene una copia online e la tiene allineata.
+  const SYNC_KEY = 'stackitup-sync', HINT_KEY = 'stackitup-acct', PUSH_EVERY = 180000, PULL_EVERY = 120000;
+  const TI_ = window.TI, CL = TI_.cloud;
+  let meta = {}; try { meta = JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) {}
+  const setMeta = (m) => { meta = m; try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch (e) {} };
+  let acct = null, acctSt = 'idle', acctMsg = '', acctErr = false, acctAt = 0, syncBusy = false, conflict = null, lastPush = 0, lastPull = 0;
+  let accEmail = '', accPass = '', acctKey = '';
+  const localText = () => T.serialize(S), sigOf = (t) => TI_.hashText(t);
+  const errKey = (e) => ({ 'auth/invalid-credential': 'errCreds', 'auth/wrong-password': 'errCreds', 'auth/user-not-found': 'errCreds', 'auth/invalid-login-credentials': 'errCreds',
+    'auth/email-already-in-use': 'errExists', 'auth/weak-password': 'errWeak', 'auth/invalid-email': 'errEmail', 'auth/missing-email': 'errEmail',
+    'auth/popup-closed-by-user': 'errPopup', 'auth/cancelled-popup-request': 'errPopup', 'auth/popup-blocked': 'errPopup',
+    'auth/network-request-failed': 'errNet', 'load': 'errNet', 'unavailable': 'errNet', 'auth/too-many-requests': 'errMany' }[e && e.code] || 'errGeneric');
+  const acctSay = (k, err) => { acctMsg = k ? tr(k) : ''; acctErr = !!err; renderAcct(true); };
+  const clockText = (t) => new Date(t).toLocaleTimeString(S.lang, { hour: '2-digit', minute: '2-digit' });
+
+  async function doPush(base) {
+    const text = localText(), at = Date.now();
+    await CL.push(text, at, base != null ? base : meta.syncedAt || 0);
+    setMeta({ uid: acct.uid, syncedAt: at, sig: sigOf(text) }); lastPush = Date.now(); acctAt = Date.now(); acctSt = 'ok';
+  }
+  function applyCloud(c) {
+    const r = T.deserialize(c.text); if (!r.ok) throw new Error('bad cloud save');
+    S = G.normalize(T.hydrate(r.state)); save(); applyState(); buildAll();
+    setMeta({ uid: acct.uid, syncedAt: c.at, sig: sigOf(localText()) }); acctAt = Date.now(); acctSt = 'ok'; say('syncDown');
+  }
+  // Confronta locale e online e fa la cosa giusta; se i due salvataggi sono diversi su entrambi i lati, chiede.
+  async function syncNow() {
+    if (!acct || syncBusy || conflict) return;
+    syncBusy = true; acctSt = 'busy'; acctSay('acctBusy');
+    try {
+      const c = await CL.pull(); lastPull = Date.now();
+      const lt = localText();
+      const d = TI_.decide({ uid: acct.uid, meta, cloudAt: c ? c.at : null, cloudSig: c ? sigOf(c.text) : null, localSig: sigOf(lt), pristine: TI_.isPristine(S) });
+      if (d === 'upload') await doPush(c ? c.at : 0);
+      else if (d === 'download') applyCloud(c);
+      else if (d === 'conflict') { conflict = c; askConflict(c); }
+      else { if (d === 'same') setMeta({ uid: acct.uid, syncedAt: c.at, sig: sigOf(lt) }); acctSt = 'ok'; acctAt = Date.now(); }
+      acctSay('');
+    } catch (e) { acctSt = 'err'; acctSay('acctFail', true); }
+    syncBusy = false; renderAcct(true);
+  }
+  // Salvataggio periodico: se un altro dispositivo ha scritto nel frattempo, le regole rifiutano e si ricomincia dal confronto.
+  async function pushSoon(force) {
+    if (!acct || syncBusy || conflict) return;
+    if (!force && Date.now() - lastPush < PUSH_EVERY) return;
+    if (sigOf(localText()) === meta.sig) return;
+    if (meta.uid !== acct.uid) return syncNow();
+    syncBusy = true;
+    try { await doPush(); } catch (e) { syncBusy = false; return syncNow(); }
+    syncBusy = false; renderAcct(true);
+  }
+  function askConflict(c) {
+    const r = T.deserialize(c.text), line = (s) => tr('syncSum').replace('{n}', s.n).replace('{pp}', T.fmt(s.pp)).replace('{pts}', T.fmt(s.pts));
+    $('syncTitle').textContent = tr('syncTitle'); $('syncBody').textContent = tr('syncBody');
+    $('syncHereL').textContent = tr('syncHere'); $('syncHereS').textContent = line(TI_.summary(S)); $('syncKeep').textContent = tr('syncKeepHere');
+    $('syncCloudL').textContent = tr('syncCloud'); $('syncCloudS').textContent = r.ok ? line(TI_.summary(r.state)) : '?'; $('syncUse').textContent = tr('syncUseCloud');
+    $('syncAsk').hidden = false;
+  }
+  const endConflict = () => { conflict = null; $('syncAsk').hidden = true; };
+  $('syncKeep').onclick = async () => { const c = conflict; endConflict(); syncBusy = true; try { await doPush(c.at); acctSay(''); } catch (e) { acctSt = 'err'; acctSay('acctFail', true); } syncBusy = false; renderAcct(true); };
+  $('syncUse').onclick = () => { const c = conflict; endConflict(); try { applyCloud(c); } catch (e) { acctSt = 'err'; } renderAcct(true); };
+
+  function onAuth(u) {
+    acct = u; acctSt = u ? 'idle' : 'off'; acctMsg = ''; acctErr = false;
+    try { if (u) localStorage.setItem(HINT_KEY, '1'); else localStorage.removeItem(HINT_KEY); } catch (e) {}
+    renderAcct(true); if (u) syncNow();
+  }
+  async function startWatch() { try { await CL.watch(onAuth); } catch (e) { acctSt = 'err'; acctSay('errNet', true); } }
+  async function acctDo(fn, okKey) {
+    if (syncBusy) return; acctSay(''); acctSt = 'busy'; renderAcct(true);
+    try { await fn(); if (okKey) acctSay(okKey); } catch (e) { acctSt = 'off'; acctSay(errKey(e), true); }
+    if (!acct) acctSt = 'off'; renderAcct(true);
+  }
+  let acctStarted = false;
+  const ensureWatch = () => { if (!acctStarted) { acctStarted = true; startWatch(); } };
+
+  // Costruisce il riquadro "Account" nella scheda Dati; si ricostruisce solo se cambia qualcosa (così non cancella ciò che si sta scrivendo).
+  function renderAcct(force) {
+    const box = $('acct'); if (!box) return;
+    const key = [S.lang, acct && acct.uid, acctSt, acctMsg, acctErr, acctAt].join('|');
+    if (key === acctKey && !force) return; acctKey = key;
+    const field = (type, ph, val, ac, set) => { const i = el('input'); i.type = type; i.placeholder = ph; i.value = val; i.autocomplete = ac; i.oninput = () => set(i.value); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); if (!acct) $('acctIn').click(); } }; return i; };
+    const btn = (id, text, cls, fn) => { const b = el('button', cls, text); b.id = id; b.onclick = fn; return b; };
+    const st = el('div', 'st' + (acctErr ? ' err' : ''), acctMsg || (acct && acctSt === 'ok' ? tr('acctOk').replace('{time}', clockText(acctAt)) : acctSt === 'err' ? tr('acctFail') : ''));
+    const busy = acctSt === 'busy';
+    box.replaceChildren(el('h3', '', tr('acct')));
+    if (!acct) {
+      const email = field('email', tr('acctEmail'), accEmail, 'email', (v) => { accEmail = v; }), pass = field('password', tr('acctPass'), accPass, 'current-password', (v) => { accPass = v; });
+      const g = btn('acctGoogle', tr('acctGoogle'), 'primary', () => acctDo(() => CL.google()));
+      const fld = el('div', 'fld'); fld.append(email, pass);
+      const btns = el('div', 'btns'); btns.append(btn('acctIn', tr('acctSignIn'), '', () => acctDo(() => CL.signIn(accEmail.trim(), accPass))), btn('acctUp', tr('acctSignUp'), '', () => acctDo(() => CL.signUp(accEmail.trim(), accPass))));
+      const forgot = btn('acctForgot', tr('acctForgot'), 'link', () => { if (!accEmail.trim()) return acctSay('acctNeedEmail', true); acctDo(() => CL.reset(accEmail.trim()), 'acctSent'); });
+      for (const b of [g, ...btns.children, forgot]) b.disabled = busy;
+      const g2 = el('div', 'btns'); g2.append(g);
+      box.append(el('p', '', tr('acctIntro')), g2, el('div', 'or', tr('acctOr')), fld, btns, forgot, st);
+    } else {
+      const btns = el('div', 'btns'); btns.append(btn('acctSync', tr('acctNow'), '', () => syncNow()), btn('acctOut', tr('acctOut'), '', () => acctDo(async () => { await CL.signOut(); })));
+      for (const b of btns.children) b.disabled = busy;
+      box.append(el('p', '', tr('acctAs').replace('{email}', acct.email || '')), btns, st);
+    }
+  }
+  // all'avvio: se in passato si è fatto l'accesso, si ricollega l'account in automatico
+  try { if (localStorage.getItem(HINT_KEY)) ensureWatch(); } catch (e) {}
+  document.addEventListener('visibilitychange', () => {
+    if (!acct) return;
+    if (document.hidden) pushSoon(true); else if (Date.now() - lastPull > PULL_EVERY) syncNow();
+  });
 
   // ---------- input (fase manuale) ----------
   // Un'azione vale sia da tastiera che cliccando il tasto nel pannello comandi.
@@ -918,7 +1028,7 @@
     draw();
     uiT += dt; saveT += dt;
     if (uiT > 0.1) { uiT = 0; refreshLive(); }
-    if (saveT > 5) { saveT = 0; save(); }
+    if (saveT > 5) { saveT = 0; save(); pushSoon(); }
     requestAnimationFrame(frame);
   }
 

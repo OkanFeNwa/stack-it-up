@@ -1,0 +1,42 @@
+(function () {
+  // Account e salvataggio online (Firebase). Il gioco funziona anche senza: l'SDK si carica solo quando serve.
+  // La configurazione web di Firebase non è un segreto: a proteggere i dati sono le regole di sicurezza di Firestore.
+  const CFG = {
+    apiKey: 'AIzaSyCZb4XePBtdrC6Q1CVE4s-SwuWBl1RL8rQ',
+    authDomain: 'stack-it-up-4d334.firebaseapp.com',
+    projectId: 'stack-it-up-4d334',
+    storageBucket: 'stack-it-up-4d334.firebasestorage.app',
+    messagingSenderId: '314801503339',
+    appId: '1:314801503339:web:3f9066b089cd09db90052e',
+  };
+  const BASE = (window.FIREBASE_CDN || 'https://www.gstatic.com/firebasejs/11.10.0/');
+  let ready = null, au, fs, auth, db;
+
+  function load() {
+    if (!ready) ready = Promise.all([import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-firestore.js')])
+      .then(([app, a, f]) => { au = a; fs = f; const inst = app.initializeApp(CFG); auth = au.getAuth(inst); db = fs.getFirestore(inst); })
+      .catch((e) => { ready = null; throw Object.assign(new Error('load'), { code: 'load', cause: e }); });
+    return ready;
+  }
+  const uidNow = () => (auth && auth.currentUser ? auth.currentUser.uid : null);
+
+  const cloud = {
+    // cb({uid, email}) all'avvio e a ogni accesso/uscita; cb(null) se nessuno è collegato.
+    async watch(cb) { await load(); au.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email || '' } : null)); },
+    async google() { await load(); await au.signInWithPopup(auth, new au.GoogleAuthProvider()); },
+    async signIn(email, pw) { await load(); await au.signInWithEmailAndPassword(auth, email, pw); },
+    async signUp(email, pw) { await load(); await au.createUserWithEmailAndPassword(auth, email, pw); },
+    async reset(email) { await load(); await au.sendPasswordResetEmail(auth, email); },
+    async signOut() { await load(); await au.signOut(auth); },
+    // Salvataggio online: un documento per utente, saves/{uid}.
+    async pull() {
+      await load(); const snap = await fs.getDoc(fs.doc(db, 'saves', uidNow()));
+      if (!snap.exists()) return null;
+      const d = snap.data(); return { text: d.state, at: d.updatedAt };
+    },
+    // base = l'updatedAt che questo dispositivo ha visto per ultimo (0 se il documento non esiste): se nel frattempo
+    // un altro dispositivo ha scritto, le regole rifiutano la scrittura (permission-denied) e non si perde nulla.
+    async push(text, at, base) { await load(); await fs.setDoc(fs.doc(db, 'saves', uidNow()), { state: text, updatedAt: at, base: base || 0, v: 1 }); },
+  };
+  window.TI = Object.assign(window.TI || {}, { cloud });
+})();

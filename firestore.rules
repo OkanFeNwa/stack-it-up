@@ -1,0 +1,20 @@
+// Regole di sicurezza di Firestore per Stack It Up (da incollare in Firestore → Regole → Pubblica).
+// Ogni utente accede solo al proprio documento saves/{uid}. "base" deve essere l'updatedAt che il dispositivo ha visto
+// per ultimo (0 alla prima scrittura): se un altro dispositivo ha scritto nel frattempo la scrittura viene rifiutata
+// e il gioco rifà il confronto, così un dispositivo con dati vecchi non sovrascrive mai quelli più nuovi.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'updatedAt', 'base', 'v'])
+        && request.resource.data.state is string && request.resource.data.state.size() < 200000
+        && request.resource.data.updatedAt is number && request.resource.data.base == 0;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'updatedAt', 'base', 'v'])
+        && request.resource.data.state is string && request.resource.data.state.size() < 200000
+        && request.resource.data.updatedAt is number && request.resource.data.base == resource.data.updatedAt;
+    }
+  }
+}
