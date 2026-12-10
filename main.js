@@ -734,7 +734,7 @@
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
-    $('lang').value = S.lang; renderAcct();
+    $('lang').value = S.lang; buildHomeLang(); renderAcct();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -759,8 +759,18 @@
     for (const l of langs) { const o = el('option', '', l.toUpperCase()); o.value = l; sel.append(o); }
     sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
   }
-  function openHome() { homeOpen = true; $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
-  function closeHome() { homeOpen = false; $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
+  // lingua scelta già dalla schermata iniziale (per chi non legge quella rilevata dal browser)
+  const LANG_NAMES = { en: 'English', it: 'Italiano', es: 'Español', fr: 'Français', de: 'Deutsch' };
+  function buildHomeLang() {
+    const box = $('homeLang'); box.replaceChildren();
+    for (const l of langs) {
+      const b = el('button', l === S.lang ? 'on' : '', LANG_NAMES[l] || l.toUpperCase()); b.lang = l; b.setAttribute('aria-pressed', l === S.lang);
+      b.onclick = () => { if (S.lang === l) return; S.lang = l; save(); buildAll(); curKey = null; renderMascot(); };
+      box.append(b);
+    }
+  }
+  function openHome() { homeOpen = true; document.body.classList.add('inhome'); $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
+  function closeHome() { homeOpen = false; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
   function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;

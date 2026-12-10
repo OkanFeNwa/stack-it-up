@@ -94,6 +94,10 @@
   @keyframes nudge { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 
   /* overlay: pagina iniziale e impostazioni */
+  body:not(.inhome) header { z-index:37; } /* impostazioni e suono restano cliccabili anche sotto i veli di tutorial e mascotte */
+  #homeLang { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:14px; }
+  #homeLang button { padding:4px 10px; font-size:13px; border-radius:14px; color:var(--dim); }
+  #homeLang button.on { color:#1a1500; background:var(--acc); border-color:var(--acc); font-weight:700; }
   .overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(8,9,18,.92); }
   #ptree { z-index:35; } #ptree .card { padding:18px; width:min(380px, 94vw); max-height:94vh; overflow:auto; }
   #home { z-index:30; background:var(--bg); } #settings { z-index:40; }
@@ -276,7 +280,7 @@
   @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:calc(90px + var(--tabh)); } body.tb #shopTabs { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
 </style>
 </head>
-<body>
+<body class="inhome">
 <header>
   <h1 id="title"></h1>
   <button id="mute"></button>
@@ -322,6 +326,7 @@
       <button id="homeAcct"></button>
       <button id="homeSettings"></button>
     </div>
+    <div id="homeLang" role="group" aria-label="Language"></div>
   </div>
 </div>
 
