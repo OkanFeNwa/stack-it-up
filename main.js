@@ -24,8 +24,8 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false, treeOpen = false;
-  const paused = () => homeOpen || setOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
+  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false;
+  const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
   // la mascotte che parla ferma il gioco: finché il fumetto è visibile (quello sul bot sparisce da solo dopo qualche secondo)
@@ -775,7 +775,7 @@
   function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
   $('gear').onclick = $('homeSettings').onclick = openSettings;
-  $('homeAcct').onclick = () => { openSettings(); showTab('data'); };
+  $('homeAcct').onclick = () => openLogin();
   $('pHome').onclick = () => { closeSettings(); openHome(); };
   $('setBack').onclick = closeSettings;
   $('ptreeClose').onclick = closeTree;
@@ -916,15 +916,17 @@
 
   // Costruisce il riquadro "Account" nella scheda Dati; si ricostruisce solo se cambia qualcosa (così non cancella ciò che si sta scrivendo).
   function renderAcct(force) {
-    const box = $('acct'); if (!box) return;
-    $('homeAcct').textContent = acct ? tr('acct') + ': ' + (acct.email || '') : tr('acctHome');
+    const box = $('acct'), set = $('acctSet'); if (!box || !set) return;
+    $('homeAcct').textContent = acct ? tr('acct') + ': ' + (acct.email || '') : tr('acctHome'); $('loginBack').textContent = tr('back');
     const key = [S.lang, acct && acct.uid, acctSt, acctMsg, acctErr, acctAt, acctAsk].join('|');
     if (key === acctKey && !force) return; acctKey = key;
     const field = (type, ph, val, ac, set) => { const i = el('input'); i.type = type; i.placeholder = ph; i.value = val; i.autocomplete = ac; i.oninput = () => set(i.value); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); if (!acct) $('acctIn').click(); } }; return i; };
     const btn = (id, text, cls, fn) => { const b = el('button', cls, text); b.id = id; b.onclick = fn; return b; };
-    const st = el('div', 'st' + (acctErr ? ' err' : ''), acctMsg || (acct && acctSt === 'ok' ? tr('acctOk').replace('{time}', clockText(acctAt)) : acctSt === 'err' ? tr('acctFail') : ''));
+    const status = () => el('div', 'st' + (acctErr ? ' err' : ''), acctMsg || (acct && acctSt === 'ok' ? tr('acctOk').replace('{time}', clockText(acctAt)) : acctSt === 'err' ? tr('acctFail') : ''));
     const busy = acctSt === 'busy';
-    box.replaceChildren(el('h3', '', tr('acct')));
+
+    // finestra di accesso: modulo se si è disconnessi; stato, sincronizzazione e uscita se si è collegati
+    box.replaceChildren(el('h2', '', tr('acct')));
     if (!acct) {
       const email = field('email', tr('acctEmail'), accEmail, 'email', (v) => { accEmail = v; }), pass = field('password', tr('acctPass'), accPass, 'current-password', (v) => { accPass = v; });
       const g = btn('acctGoogle', tr('acctGoogle'), 'primary', () => acctDo(() => CL.google()));
@@ -933,22 +935,34 @@
       const forgot = btn('acctForgot', tr('acctForgot'), 'link', () => { if (!accEmail.trim()) return acctSay('acctNeedEmail', true); acctDo(() => CL.reset(accEmail.trim()), 'acctSent'); });
       for (const b of [g, ...btns.children, forgot]) b.disabled = busy;
       const g2 = el('div', 'btns'); g2.append(g);
-      box.append(el('p', '', tr('acctIntro')), g2, el('div', 'or', tr('acctOr')), fld, btns, forgot, el('p', '', tr('acctNoLogin')), st);
-    } else if (acctAsk) {
+      box.append(el('p', '', tr('acctIntro')), g2, el('div', 'or', tr('acctOr')), fld, btns, forgot, el('p', '', tr('acctNoLogin')), status());
+    } else {
+      const btns = el('div', 'btns'); btns.append(btn('acctSync', tr('acctNow'), '', () => syncNow()), btn('acctOut', tr('acctOut'), '', () => acctDo(async () => { await CL.signOut(); })));
+      for (const b of btns.children) b.disabled = busy;
+      box.append(el('p', '', tr('acctAs').replace('{email}', acct.email || '')), btns, status());
+    }
+
+    // impostazioni (scheda Dati): solo l'eliminazione dell'account, e solo se si è collegati
+    set.replaceChildren();
+    if (!acct) return;
+    set.append(el('h3', '', tr('acct')));
+    if (!acctAsk) {
+      const del = el('div', 'btns'); del.append(btn('acctDel', tr('acctDelete'), 'danger', () => { acctAsk = true; acctSay(''); })); del.firstChild.disabled = busy;
+      set.append(del); if (acctMsg) set.append(status());
+    } else {
       const yes = btn('acctDelYes', tr('acctDelYes'), 'danger', () => acctDo(async () => { await CL.deleteAccount(delPass); setMeta({}); try { localStorage.removeItem(HINT_KEY); } catch (e) {} }, 'acctDeleted'));
       const no = btn('acctDelNo', tr('acctDelNo'), '', () => { acctAsk = false; delPass = ''; acctSay(''); });
       for (const b of [yes, no]) b.disabled = busy;
       const btns = el('div', 'btns'); btns.append(yes, no);
-      box.append(el('p', '', tr('acctDelAsk')));
-      if (!acct.google) { const fld = el('div', 'fld'); fld.append(field('password', tr('acctPass'), delPass, 'current-password', (v) => { delPass = v; })); box.append(fld); }
-      box.append(btns); if (acctMsg) box.append(st);
-    } else {
-      const btns = el('div', 'btns'); btns.append(btn('acctSync', tr('acctNow'), '', () => syncNow()), btn('acctOut', tr('acctOut'), '', () => acctDo(async () => { await CL.signOut(); })));
-      const del = el('div', 'btns'); del.append(btn('acctDel', tr('acctDelete'), 'danger', () => { acctAsk = true; acctSay(''); }));
-      for (const b of [...btns.children, ...del.children]) b.disabled = busy;
-      box.append(el('p', '', tr('acctAs').replace('{email}', acct.email || '')), btns, del, st);
+      set.append(el('p', '', tr('acctDelAsk')));
+      if (!acct.google) { const fld = el('div', 'fld'); fld.append(field('password', tr('acctPass'), delPass, 'current-password', (v) => { delPass = v; })); set.append(fld); }
+      set.append(btns); if (acctMsg) set.append(status());
     }
   }
+  // finestra di accesso (separata dalle impostazioni): si apre dalla home
+  function openLogin() { loginOpen = true; $('login').hidden = false; ensureWatch(); renderAcct(true); }
+  function closeLogin() { loginOpen = false; $('login').hidden = true; last = performance.now(); }
+  $('loginBack').onclick = closeLogin;
   // all'avvio: se in passato si è fatto l'accesso, si ricollega l'account in automatico
   try { if (localStorage.getItem(HINT_KEY)) ensureWatch(); } catch (e) {}
   document.addEventListener('visibilitychange', () => {
@@ -983,6 +997,7 @@
     }
     if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (loginOpen) { closeLogin(); e.preventDefault(); return; }
       if (setOpen) { closeSettings(); e.preventDefault(); return; }
       if (!paused() && !(k === 'escape' && G.tutStep(S))) { openSettings(); e.preventDefault(); return; }
     }
