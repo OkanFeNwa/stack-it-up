@@ -736,6 +736,7 @@
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
+    $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -972,6 +973,30 @@
     if (!acct) return;
     if (document.hidden) pushSoon(true); else if (Date.now() - lastPull > PULL_EVERY) syncNow();
   });
+
+  // ---------- versione e aggiornamenti ----------
+  // version.json (sul sito) dice qual è l'ultima versione: se è più nuova di quella caricata, chi ha il gioco aperto vede un avviso.
+  let updVer = null, updDismissed = null, lastCheck = 0;
+  function showUpd() { $('updText').textContent = tr('updAvail').replace('{v}', updVer); $('updBtn').textContent = tr('updBtn'); $('updX').title = tr('updLater'); $('upd').hidden = updDismissed === updVer; }
+  async function checkUpdate(manual) {
+    lastCheck = Date.now(); if (manual) $('infoStatus').textContent = tr('infoChecking');
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('http');
+      const v = String((await r.json()).version || '');
+      if (T.newerVersion(v, T.VERSION)) { updVer = v; if (manual) updDismissed = null; showUpd(); if (manual) $('infoStatus').textContent = tr('updAvail').replace('{v}', v); }
+      else if (manual) $('infoStatus').textContent = tr('infoUpToDate');
+    } catch (e) { if (manual) $('infoStatus').textContent = tr('infoFail'); }
+  }
+  $('infoCheck').onclick = () => checkUpdate(true);
+  $('updX').onclick = () => { updDismissed = updVer; $('upd').hidden = true; };
+  // "Aggiorna": salva i progressi (anche online, se c'è un account) e ricarica la pagina con la versione nuova
+  $('updBtn').onclick = async () => {
+    $('updBtn').disabled = true; save();
+    try { await Promise.race([Promise.resolve(pushSoon(true)), new Promise((res) => setTimeout(res, 2500))]); } catch (e) {}
+    location.reload();
+  };
+  setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 60000) checkUpdate(); });
 
   // ---------- input (fase manuale) ----------
   // Un'azione vale sia da tastiera che cliccando il tasto nel pannello comandi.
