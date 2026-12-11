@@ -6,6 +6,7 @@
     { id: 'botSpeed', group: 'bot', baseCost: 30, growth: 1.28, ramp: 0.03, max: 50 },
     { id: 'botIntel', group: 'bot', baseCost: 45, growth: 1.3, ramp: 0.04, max: 50 },
     { id: 'lookahead', group: 'bot', baseCost: 200, growth: 1, max: 1 },
+    { id: 'offline', group: 'bot', baseCost: 4000, growth: 1, max: 1 }, // guadagni anche a gioco chiuso (OFFLINE_RATE del ritmo normale)
     { id: 'blockValue', group: 'score', baseCost: 20, growth: 1.4, max: 100 },
     { id: 'lineMult', group: 'score', baseCost: 100, growth: 1.6, max: 50 },
     { id: 'boardW', group: 'field', baseCost: 1000, growth: 1.9, max: 10 },
@@ -32,7 +33,7 @@
     { ids: ['lookahead'], gate: ['botIntel', 3] },
     { ids: ['blockValue', 'boardW'], gate: ['lookahead', 1] },
     { ids: ['lineMult', 'skillBomb'], gate: ['blockValue', 3] },
-    { ids: ['boardH', 'bombCd'], gate: ['lineMult', 3] },
+    { ids: ['boardH', 'bombCd', 'offline'], gate: ['lineMult', 3] },
     { ids: ['skillGold', 'bombArea'], gate: ['boardH', 2] },
     { ids: ['extraPieces', 'goldCount'], gate: ['skillGold', 1] },
     { ids: ['goldValue'], gate: ['goldCount', 1] },
@@ -72,6 +73,16 @@
     }
     for (const u of UPGRADES) if (u.needP && plvl(s, u.needP) && !visible.includes(u.id)) visible.push(u.id);
     return { visible, teaser };
+  }
+
+  // Guadagno offline: col bot acceso e l'upgrade comprato, mentre il gioco è chiuso (o la scheda è in background) si guadagna
+  // OFFLINE_RATE punti per ogni punto che si guadagnerebbe a gioco aperto, per al massimo OFFLINE_CAP secondi.
+  // `rate` (punti/secondo) è la media mobile del ritmo reale, tenuta aggiornata da main.js durante il gioco.
+  const OFFLINE_RATE = 0.8, OFFLINE_CAP = 8 * 3600, OFFLINE_MIN = 30;
+  function offlineGain(s, sec) {
+    if (!lvl(s, 'offline') || !lvl(s, 'botUnlock') || (s.settings && s.settings.bot === false)) return 0;
+    if (!(sec >= OFFLINE_MIN) || !(s.rate > 0)) return 0;
+    return Math.floor(s.rate * Math.min(sec, OFFLINE_CAP) * OFFLINE_RATE);
   }
 
   // 1 linea = 10; 4 linee = 160 (cresce col quadrato).
@@ -172,7 +183,7 @@
   function prestige(s) {
     const gain = prestigeGain(s);
     if (gain < 1) return null;
-    const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, lv: {} };
+    const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, rate: 0, lv: {} };
     next.points = startPoints(next);
     next.lv = startLevels(next);
     return next;
@@ -187,7 +198,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

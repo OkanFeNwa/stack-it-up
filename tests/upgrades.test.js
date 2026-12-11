@@ -157,3 +157,25 @@ test('albero: completarlo costa 20 PP', () => {
   const total = U.PRESTIGE.reduce((t, u) => { let c = 0; for (let l = 0; l < u.max; l++) c += U.prestigeCost(u.id, l); return t + c; }, 0);
   assert.equal(total, 20);
 });
+
+test('guadagno offline: serve l\'upgrade e il bot acceso; 0,8 punti per ogni punto di ritmo; massimo 8 ore', () => {
+  const U = require('../upgrades.js');
+  const base = { lv: { botUnlock: 1, offline: 1 }, settings: {}, rate: 10 };
+  assert.equal(U.offlineGain(base, 100), 800); // 10 punti/s * 100 s * 0,8
+  assert.equal(U.offlineGain({ ...base, lv: { botUnlock: 1 } }, 100), 0, 'senza upgrade niente');
+  assert.equal(U.offlineGain({ ...base, lv: { offline: 1 } }, 100), 0, 'senza bot niente');
+  assert.equal(U.offlineGain({ ...base, settings: { bot: false } }, 100), 0, 'bot spento: niente');
+  assert.equal(U.offlineGain(base, 10), 0, 'assenze brevissime (ricaricamenti) non contano');
+  assert.equal(U.offlineGain({ ...base, rate: 0 }, 1000), 0, 'senza ritmo misurato niente');
+  assert.equal(U.offlineGain(base, 100 * 3600), 10 * 8 * 3600 * 0.8, 'tetto di 8 ore');
+});
+
+test('guadagno offline: l\'upgrade compare nel negozio dopo la tappa giusta e la rinascita azzera il ritmo', () => {
+  const U = require('../upgrades.js');
+  const V = require('../save.js');
+  const st = { ...V.newState(), lv: { botUnlock: 1, botSpeed: 3, botIntel: 3, lookahead: 1, blockValue: 3, boardW: 0, lineMult: 3 } };
+  assert.ok(U.shopView(st).visible.includes('offline'));
+  assert.ok(!U.shopView({ ...st, lv: { botUnlock: 1 } }).visible.includes('offline'));
+  const r = U.prestige({ ...V.newState(), earned: 1e12, rate: 500, lv: { botUnlock: 1 } });
+  assert.equal(r.rate, 0);
+});

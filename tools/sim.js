@@ -86,7 +86,7 @@ function tryBuy() {
     const v = U.shopView(S);
     U.STAGES.forEach((st, i) => { if (!stageOpen[i] && st.ids.some((id) => v.visible.includes(id))) stageOpen[i] = t; });
     let opts = v.visible.map((id) => U.UPGRADES.find((u) => u.id === id))
-      .filter((u) => lv(u.id) < u.max && !(u.requires && !lv(u.requires)));
+      .filter((u) => u.id !== 'offline' && lv(u.id) < u.max && !(u.requires && !lv(u.requires))); // il guadagno offline non cambia l'andamento a gioco aperto
     // il giocatore segue la barra: finché manca la soglia per la tappa successiva, risparmia per quell'upgrade
     // (politica) compra la più economica; se può permettersi l'upgrade che riempie la barra, prende quello
     if (!opts.length) return;

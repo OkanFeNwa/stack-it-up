@@ -33,7 +33,7 @@
 
   const rnd = () => { const pool = T.STANDARD.concat(T.EXTRA.slice(0, lv('extraPieces'))); return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
-  const save = () => { try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
+  const save = () => { S.seen = Date.now(); try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
   const botUnlocked = () => lv('botUnlock') > 0;
   const botOn = () => botUnlocked() && S.settings.bot !== false; // il bot si può spegnere per giocare a mano
 
@@ -720,6 +720,7 @@
   function buildStatic() {
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
+    $('homeAway').hidden = !(awayN && homeOpen); if (awayN) $('homeAway').textContent = awayText();
     $('ptsLabel').textContent = tr('points'); $('timeLabel').textContent = tr('time'); $('nextLabel').textContent = tr('next');
     $('shopTitle').textContent = tr('shop'); paintShopTabs();
     $('hintSkip').textContent = tr('skip'); labelBtn($('tutReplay'), 'play', tr('tutReplay')); $('tutReplay').hidden = botUnlocked();
@@ -770,7 +771,7 @@
     }
   }
   function openHome() { homeOpen = true; document.body.classList.add('inhome'); $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
-  function closeHome() { homeOpen = false; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
+  function closeHome() { homeOpen = false; awayN = 0; $('homeAway').hidden = true; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
   function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
@@ -845,7 +846,9 @@
   const setMeta = (m) => { meta = m; try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch (e) {} };
   let acct = null, acctSt = 'idle', acctMsg = '', acctErr = false, acctAt = 0, syncBusy = false, conflict = null, lastPush = 0, lastPull = 0;
   let accEmail = '', accPass = '', acctKey = '', acctAsk = false, delPass = '';
-  const localText = () => T.serialize(S), sigOf = (t) => TI_.hashText(t);
+  const localText = () => T.serialize(S);
+  // l'impronta ignora seen/rate: cambiano a ogni salvataggio e non sono progressi veri
+  const sigOf = (t) => { const r = T.deserialize(t); return TI_.hashText(r.ok ? T.serialize({ ...r.state, seen: 0, rate: 0 }) : t); };
   const errKey = (e) => ({ 'auth/invalid-credential': 'errCreds', 'auth/wrong-password': 'errCreds', 'auth/user-not-found': 'errCreds', 'auth/invalid-login-credentials': 'errCreds',
     'auth/email-already-in-use': 'errExists', 'auth/weak-password': 'errWeak', 'auth/invalid-email': 'errEmail', 'auth/missing-email': 'errEmail',
     'auth/popup-closed-by-user': 'errPopup', 'auth/cancelled-popup-request': 'errPopup', 'auth/popup-blocked': 'errPopup',
@@ -877,7 +880,7 @@
       else { if (d === 'same') setMeta({ uid: acct.uid, syncedAt: c.at, sig: sigOf(lt) }); acctSt = 'ok'; acctAt = Date.now(); }
       acctSay('');
     } catch (e) { acctSt = 'err'; acctSay('acctFail', true); }
-    syncBusy = false; renderAcct(true);
+    syncBusy = false; renderAcct(true); settleOffline();
   }
   // Salvataggio periodico: se un altro dispositivo ha scritto nel frattempo, le regole rifiutano e si ricomincia dal confronto.
   async function pushSoon(force) {
@@ -903,7 +906,7 @@
   function onAuth(u) {
     acct = u; acctSt = u ? 'idle' : 'off'; acctMsg = ''; acctErr = false; acctAsk = false; delPass = '';
     try { if (u) localStorage.setItem(HINT_KEY, '1'); else localStorage.removeItem(HINT_KEY); } catch (e) {}
-    renderAcct(true); if (u) syncNow();
+    renderAcct(true); if (u) syncNow(); else settleOffline();
   }
   async function startWatch() { try { await CL.watch(onAuth); } catch (e) { acctSt = 'err'; acctSay('errNet', true); } }
   async function acctDo(fn, okKey) {
@@ -1028,15 +1031,31 @@
 
   // ---------- loop ----------
   let last = performance.now(), saveT = 0, uiT = 0;
+  // ---------- guadagno offline ----------
+  // Col bot acceso e l'upgrade comprato, a gioco chiuso o con la scheda in background si guadagna 0,8 volte il ritmo normale.
+  let rateT = 0, rateFrom = S.earned, awayN = 0, offlinePending = true;
+  function sampleRate() { // ritmo reale (punti/s): media mobile sul gioco attivo
+    const inst = Math.max(0, S.earned - rateFrom) / rateT;
+    S.rate = S.rate > 0 ? S.rate * 0.8 + inst * 0.2 : inst; rateT = 0; rateFrom = S.earned;
+  }
+  const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN));
+  function grantOffline(sec) {
+    const gain = T.offlineGain(S, sec); if (!gain) return;
+    S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; save();
+    if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
+  }
+  // All'apertura: chi ha un account aspetta la prima sincronizzazione (il salvataggio più recente può essere online).
+  function settleOffline() { if (!offlinePending) return; offlinePending = false; grantOffline((Date.now() - (S.seen || Date.now())) / 1000); }
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   // cronometro: tempo di gioco effettivo (fermo in pausa), salvato col resto
   const fmtTime = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   function frame(now) {
-    const dt = Math.min(0.25, (now - last) / 1000); last = now;
+    const gap = (now - last) / 1000, dt = Math.min(0.25, gap); last = now;
     if (homeOpen) drawHome(dt);
     if (!$('mascot').hidden) drawMascot(now);
     if (paused()) { stepFx(dt); draw(); requestAnimationFrame(frame); return; } // gli effetti finiscono anche in pausa
-    S.time = (S.time || 0) + dt;
+    if (gap > 5) grantOffline(gap); // scheda in background o computer in sospensione: il tempo perso vale come offline
+    S.time = (S.time || 0) + dt; rateT += dt; if (rateT >= 10) sampleRate();
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
@@ -1069,6 +1088,7 @@
   }
 
   $('side').classList.toggle('collapsed', !shopIsOpen()); applySize(); buildAll(); refreshLive(true);
+  { let hint = false; try { hint = !!localStorage.getItem(HINT_KEY); } catch (e) {} if (hint) setTimeout(settleOffline, 6000); else settleOffline(); }
   addEventListener('beforeunload', save);
   requestAnimationFrame(frame);
 })();

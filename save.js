@@ -6,7 +6,8 @@
   };
   const copyKeys = () => JSON.parse(JSON.stringify(DEFAULT_KEYS));
   const newState = () => ({
-    points: 0, earned: 0, lines: 0, time: 0, pieces: 0, lv: {}, lang: null, muted: false,
+    points: 0, earned: 0, lines: 0, time: 0, pieces: 0, seen: 0, rate: 0, // seen = ultimo salvataggio (ms), rate = punti/secondo medi: servono al guadagno offline
+    lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
     pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
     settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, keys: copyKeys() },
