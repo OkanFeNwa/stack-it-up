@@ -78,7 +78,7 @@
   // Guadagno offline: col bot acceso e l'upgrade comprato, mentre il gioco è chiuso (o la scheda è in background) si guadagna
   // OFFLINE_RATE punti per ogni punto che si guadagnerebbe a gioco aperto, per al massimo OFFLINE_CAP secondi.
   // `rate` (punti/secondo) è la media mobile del ritmo reale, tenuta aggiornata da main.js durante il gioco.
-  const OFFLINE_RATE = 0.8, OFFLINE_CAP = 8 * 3600, OFFLINE_MIN = 30;
+  const OFFLINE_RATE = 0.5, OFFLINE_CAP = 8 * 3600, OFFLINE_MIN = 30;
   function offlineGain(s, sec) {
     if (!lvl(s, 'offline') || !lvl(s, 'botUnlock') || (s.settings && s.settings.bot === false)) return 0;
     if (!(sec >= OFFLINE_MIN) || !(s.rate > 0)) return 0;

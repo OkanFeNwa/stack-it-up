@@ -158,16 +158,16 @@ test('albero: completarlo costa 20 PP', () => {
   assert.equal(total, 20);
 });
 
-test('guadagno offline: serve l\'upgrade e il bot acceso; 0,8 punti per ogni punto di ritmo; massimo 8 ore', () => {
+test('guadagno offline: serve l\'upgrade e il bot acceso; 0,5 punti per ogni punto di ritmo; massimo 8 ore', () => {
   const U = require('../upgrades.js');
   const base = { lv: { botUnlock: 1, offline: 1 }, settings: {}, rate: 10 };
-  assert.equal(U.offlineGain(base, 100), 800); // 10 punti/s * 100 s * 0,8
+  assert.equal(U.offlineGain(base, 100), 500); // 10 punti/s * 100 s * 0,5
   assert.equal(U.offlineGain({ ...base, lv: { botUnlock: 1 } }, 100), 0, 'senza upgrade niente');
   assert.equal(U.offlineGain({ ...base, lv: { offline: 1 } }, 100), 0, 'senza bot niente');
   assert.equal(U.offlineGain({ ...base, settings: { bot: false } }, 100), 0, 'bot spento: niente');
   assert.equal(U.offlineGain(base, 10), 0, 'assenze brevissime (ricaricamenti) non contano');
   assert.equal(U.offlineGain({ ...base, rate: 0 }, 1000), 0, 'senza ritmo misurato niente');
-  assert.equal(U.offlineGain(base, 100 * 3600), 10 * 8 * 3600 * 0.8, 'tetto di 8 ore');
+  assert.equal(U.offlineGain(base, 100 * 3600), 10 * 8 * 3600 * 0.5, 'tetto di 8 ore');
 });
 
 test('guadagno offline: l\'upgrade compare nel negozio dopo la tappa giusta e la rinascita azzera il ritmo', () => {

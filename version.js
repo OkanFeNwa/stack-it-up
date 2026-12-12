@@ -2,7 +2,7 @@
   // Versione del gioco, mostrata in Impostazioni → Info. Si cambia solo con `node tools/release.js` (tiene allineati
   // questo file, version.json e i parametri ?v= degli script in index.html). version.json è quello che i giochi aperti
   // controllano per capire se è uscito un aggiornamento.
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   // true se `remote` è una versione più recente di `local` (confronto numerico: 1.10.0 > 1.9.0).
   function newerVersion(remote, local) {
     const a = String(remote).split('.').map(Number), b = String(local).split('.').map(Number);
