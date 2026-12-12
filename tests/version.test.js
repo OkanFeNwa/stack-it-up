@@ -22,3 +22,18 @@ test('la versione è la stessa in version.json, version.js e nei parametri ?v= d
   assert.ok(tags.length >= 10);
   for (const t of tags) assert.equal(t[3], json, t[1] + ' deve avere ?v=' + json + ' (usa node tools/release.js)');
 });
+
+test('changelog: la voce in cima è la versione attuale, le versioni scendono e ogni lingua ha le note', () => {
+  const C = require('../changelog.js');
+  assert.equal(C.CHANGELOG[0].v, V.VERSION, 'manca la voce ' + V.VERSION + ' in cima a changelog.js');
+  for (let i = 1; i < C.CHANGELOG.length; i++) assert.ok(V.newerVersion(C.CHANGELOG[i - 1].v, C.CHANGELOG[i].v), 'ordine delle versioni: ' + C.CHANGELOG[i].v);
+  for (const e of C.CHANGELOG) {
+    assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
+    for (const l of ['en', 'it', 'es', 'fr', 'de']) assert.ok(Array.isArray(e.notes[l]) && e.notes[l].length && e.notes[l].every((s) => s.trim()), e.v + ' senza note in ' + l);
+  }
+});
+
+test('changelog: il tipo di versione si ricava dalla cifra che cambia', () => {
+  const C = require('../changelog.js');
+  assert.deepEqual(C.CHANGELOG.map((_, i) => C.kindOf(i)), ['patch', 'balance', 'game']); // 1.1.0, 1.0.1, 1.0.0
+});

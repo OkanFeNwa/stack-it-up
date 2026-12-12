@@ -24,7 +24,7 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false;
+  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false;
   const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
@@ -736,7 +736,8 @@
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
-    $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); if (updVer) showUpd();
+    $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
+    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); if (clOpen) buildChangelog(); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -998,6 +999,19 @@
   setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 10 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 60000) checkUpdate(); });
 
+  // ---------- changelog ----------
+  function buildChangelog() {
+    const body = $('clBody'); body.replaceChildren();
+    T.CHANGELOG.forEach((e, i) => {
+      const h = el('h3', '', 'v' + e.v); h.append(el('span', 'tag', tr('clKind' + { game: 'Game', patch: 'Patch', balance: 'Balance' }[T.kindOf(i)])), el('span', 'dt', new Date(e.date + 'T12:00:00').toLocaleDateString(S.lang, { day: 'numeric', month: 'short', year: 'numeric' })));
+      const ul = el('ul'); for (const n of (e.notes[S.lang] || e.notes.en)) ul.append(el('li', '', n));
+      body.append(h, ul);
+    });
+  }
+  function openChangelog() { clOpen = true; buildChangelog(); $('changelog').hidden = false; $('clBody').scrollTop = 0; }
+  function closeChangelog() { clOpen = false; $('changelog').hidden = true; last = performance.now(); }
+  $('infoNews').onclick = $('homeVer').onclick = openChangelog; $('clClose').onclick = closeChangelog;
+
   // ---------- input (fase manuale) ----------
   // Un'azione vale sia da tastiera che cliccando il tasto nel pannello comandi.
   // Durante i passi bloccanti del tutorial passa solo l'azione richiesta: le altre fanno "tremare" il suggerimento.
@@ -1025,6 +1039,7 @@
     }
     if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (clOpen) { closeChangelog(); e.preventDefault(); return; }
       if (loginOpen) { closeLogin(); e.preventDefault(); return; }
       if (setOpen) { closeSettings(); e.preventDefault(); return; }
       if (!paused() && !(k === 'escape' && G.tutStep(S))) { openSettings(); e.preventDefault(); return; }

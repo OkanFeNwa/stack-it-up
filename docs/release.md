@@ -3,11 +3,20 @@
 Chi ha il gioco aperto controlla `version.json` (all'apertura, ogni 10 minuti e quando torna sulla scheda). Se la versione sul sito è
 più nuova di quella caricata, compare l'avviso con il pulsante **Aggiorna**, che salva i progressi e ricarica la pagina.
 
-Per ogni modifica che i giocatori devono ricevere:
+## Numero di versione: GIOCO.PATCH.BILANCIAMENTO (per esempio 1.2.3)
 
-1. `node tools/release.js` (aumenta l'ultima cifra), oppure `node tools/release.js minor|major|X.Y.Z`.
-2. Fai il commit di `version.json`, `version.js` e `index.html` insieme alla modifica, poi il push su `main`.
+- **1ª cifra, gioco**: grandi cambiamenti o aggiunte.
+- **2ª cifra, patch**: bug fix, aggiunte o modifiche minori.
+- **3ª cifra, bilanciamento**: bilanciamento del gioco senza toccarne le meccaniche.
+
+Ogni aumento azzera le cifre a destra (da 1.2.3: `game` → 2.0.0, `patch` → 1.3.0, `balance` → 1.2.4).
+
+## Per ogni modifica che i giocatori devono ricevere
+
+1. `node tools/release.js game|patch|balance` (oppure `X.Y.Z`).
+2. Aggiungi la voce in cima a `changelog.js`, in tutte e cinque le lingue. Il tipo (gioco / patch / bilanciamento) si ricava da solo dalla cifra che cambia.
+3. Fai il commit di `version.json`, `version.js`, `index.html` e `changelog.js` insieme alla modifica, poi il push su `main`.
 
 Lo script tiene allineati `version.json`, `version.js` e il `?v=` di ogni script in `index.html`: il `?v=` diverso fa scaricare i file nuovi
-invece delle copie vecchie nella cache del browser. `tests/version.test.js` fallisce se i tre non coincidono.
-La versione si vede in Impostazioni → Info.
+invece delle copie vecchie nella cache del browser. `tests/version.test.js` fallisce se i tre non coincidono o se manca la voce del changelog.
+La versione si vede in Impostazioni → Info e nella schermata iniziale; le novità si aprono dal pulsante accanto.

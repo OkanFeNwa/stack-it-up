@@ -1,0 +1,33 @@
+(function () {
+  // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
+  // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
+  const CHANGELOG = [
+    { v: '1.1.0', date: '2026-12-12', notes: {
+      en: ['New changelog: you can find it in Settings → Info and on the start screen.', 'New version numbering: game.patch.balance.'],
+      it: ['Nuovo registro delle novità: lo trovi in Impostazioni → Info e nella schermata iniziale.', 'Nuovo schema delle versioni: gioco.patch.bilanciamento.'],
+      es: ['Nuevo registro de novedades: está en Ajustes → Info y en la pantalla de inicio.', 'Nuevo esquema de versiones: juego.parche.equilibrio.'],
+      fr: ['Nouveau journal des nouveautés : dans Paramètres → Infos et sur l’écran d’accueil.', 'Nouveau format de version : jeu.correctif.équilibrage.'],
+      de: ['Neues Änderungsprotokoll: in Einstellungen → Info und auf dem Startbildschirm.', 'Neues Versionsschema: Spiel.Patch.Balance.'] } },
+    { v: '1.0.1', date: '2026-12-12', notes: {
+      en: ['Balance: offline earnings now give 0.5 points for every point instead of 0.8.'],
+      it: ['Bilanciamento: il guadagno offline ora dà 0,5 punti per ogni punto invece di 0,8.'],
+      es: ['Equilibrio: las ganancias sin conexión dan ahora 0,5 puntos por cada punto en lugar de 0,8.'],
+      fr: ['Équilibrage : les gains hors ligne rapportent maintenant 0,5 point par point au lieu de 0,8.'],
+      de: ['Balance: Der Offline-Gewinn bringt jetzt 0,5 Punkte pro Punkt statt 0,8.'] } },
+    { v: '1.0.0', date: '2026-12-11', notes: {
+      en: ['First public version of Stack It Up.', 'Prestige skill tree with rebirths and permanent abilities.', 'Account with online save and sync across devices.', 'Offline earnings upgrade.', 'Choose your language from the start screen.'],
+      it: ['Prima versione pubblica di Stack It Up.', 'Albero del prestigio con rinascite e abilità permanenti.', 'Account con salvataggio online e sincronizzazione tra dispositivi.', 'Upgrade del guadagno offline.', 'Scelta della lingua dalla schermata iniziale.'],
+      es: ['Primera versión pública de Stack It Up.', 'Árbol de prestigio con renacimientos y habilidades permanentes.', 'Cuenta con partida en línea y sincronización entre dispositivos.', 'Mejora de ganancias sin conexión.', 'Elige el idioma desde la pantalla de inicio.'],
+      fr: ['Première version publique de Stack It Up.', 'Arbre de prestige avec renaissances et capacités permanentes.', 'Compte avec sauvegarde en ligne et synchronisation entre appareils.', 'Amélioration des gains hors ligne.', 'Choix de la langue depuis l’écran d’accueil.'],
+      de: ['Erste öffentliche Version von Stack It Up.', 'Prestige-Fähigkeitenbaum mit Wiedergeburten und dauerhaften Fähigkeiten.', 'Konto mit Online-Spielstand und Synchronisierung zwischen Geräten.', 'Upgrade für Offline-Gewinn.', 'Sprachauswahl auf dem Startbildschirm.'] } },
+  ];
+  // Tipo di versione rispetto a quella precedente: 'game' | 'patch' | 'balance' (la prima voce è sempre 'game').
+  function kindOf(i) {
+    const older = CHANGELOG[i + 1]; if (!older) return 'game';
+    const a = CHANGELOG[i].v.split('.').map(Number), b = older.v.split('.').map(Number);
+    return a[0] !== b[0] ? 'game' : a[1] !== b[1] ? 'patch' : 'balance';
+  }
+  const api = { CHANGELOG, kindOf };
+  if (typeof module !== 'undefined') module.exports = api;
+  if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
+})();
