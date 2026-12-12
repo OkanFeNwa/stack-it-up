@@ -15,10 +15,8 @@ const arg = process.argv[2];
 let next;
 if (/^\d+\.\d+\.\d+$/.test(arg)) next = arg;
 else {
-  const [M, m, p] = cur.split('.').map(Number);
-  next = { game: [M + 1, 0, 0], patch: [M, m + 1, 0], balance: [M, m, p + 1] }[arg];
+  next = require('../version.js').bump(cur, arg);
   if (!next) { console.error('Uso: node tools/release.js game|patch|balance|X.Y.Z   (versione attuale: ' + cur + ')'); process.exit(1); }
-  next = next.join('.');
 }
 write('version.json', JSON.stringify({ version: next }, null, 2).replace(/\{\n  /, '{ ').replace(/\n\}/, ' }') + '\n');
 write('version.js', read('version.js').replace(/const VERSION = '[^']*'/, `const VERSION = '${next}'`));
