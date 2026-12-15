@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.23.0', date: '2026-12-15', notes: {
+      en: ['Challenges now follow the server date instead of the device clock, so changing the device time no longer gives new challenges. New challenges need an internet connection the first time; offline you keep the ones you have.'],
+      it: ['Le sfide ora seguono la data del server e non l\'orologio del dispositivo: cambiare l\'ora del dispositivo non dà più sfide nuove. Per ricevere le nuove sfide serve internet; offline restano quelle già assegnate.'],
+      es: ['Los retos ahora siguen la fecha del servidor y no el reloj del dispositivo: cambiar la hora del dispositivo ya no da retos nuevos. Para recibir retos nuevos hace falta internet; sin conexión se mantienen los que ya tienes.'],
+      fr: ['Les défis suivent maintenant la date du serveur et non l\'horloge de l\'appareil : changer l\'heure de l\'appareil ne donne plus de nouveaux défis. Il faut internet pour recevoir de nouveaux défis ; hors ligne, tu gardes ceux que tu as.'],
+      de: ['Die Aufgaben folgen jetzt dem Serverdatum statt der Geräteuhr: Die Uhrzeit am Gerät zu ändern bringt keine neuen Aufgaben mehr. Neue Aufgaben brauchen Internet; offline bleiben die vorhandenen.'] } },
     { v: '1.22.0', date: '2026-12-15', notes: {
       en: ['Challenges button on the home screen, with a dot when a reward is ready to claim.'],
       it: ['Pulsante «Sfide» nella home, con un pallino quando c\'è un premio da riscuotere.'],

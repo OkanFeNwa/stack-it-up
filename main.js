@@ -25,7 +25,7 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let chLabel = '', homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false, lbOpen = false;
+  let chLabel = '', srvBase = null, srvSync = 0, homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false, lbOpen = false;
   const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
@@ -1058,6 +1058,19 @@
   });
 
   // ---------- versione e aggiornamenti ----------
+  // Ora del server: letta dall'intestazione Date (più Age) di una richiesta al sito; poi avanza con il cronometro del browser,
+  // quindi cambiare l'orologio del dispositivo non cambia le sfide. Senza rete (mai sincronizzato) le nuove sfide aspettano.
+  function serverNow() { return srvBase ? srvBase.ms + (performance.now() - srvBase.perf) : null; }
+  async function syncTime() {
+    srvSync = Date.now();
+    try {
+      const t0 = performance.now(), r = await fetch('version.json?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), t1 = performance.now();
+      const ms = Date.parse(r.headers.get('date') || ''); if (!r.ok || !Number.isFinite(ms)) throw new Error('date');
+      srvBase = { ms: ms + 1000 * (Number(r.headers.get('age')) || 0) + (t1 - t0) / 2, perf: t1 }; // il server ha risposto circa a metà del viaggio
+    } catch (e) { srvSync = Date.now() - 600000 + 30000; } // riprova tra 30 secondi
+  }
+  syncTime(); setInterval(() => { if (Date.now() - srvSync > 1800000 || !srvBase) syncTime(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - srvSync > 600000) syncTime(); });
   // version.json (sul sito) dice qual è l'ultima versione: se è più nuova di quella caricata, chi ha il gioco aperto vede un avviso.
   let updVer = null, updDismissed = null, lastCheck = 0;
   function showUpd() { $('updText').textContent = tr('updAvail').replace('{v}', updVer); $('updBtn').textContent = tr('updBtn'); $('updX').title = tr('updLater'); $('upd').hidden = updDismissed === updVer; }
@@ -1102,6 +1115,7 @@
   // sfide: una al giorno e una alla settimana, cambiabili una volta per periodo; il premio sono pochi punti
   const chText = (c) => tr('chD_' + c.k).replace('{n}', c.k === 'time' ? Math.round(c.goal / 60) : T.fmt(c.goal));
   function buildCh(body) {
+    if (!T.chGet(S, 'day') && !T.chGet(S, 'week')) { body.append(el('p', 'hint', tr('chWait'))); return; }
     for (const w of ['day', 'week']) {
       const c = T.chGet(S, w); if (!c) continue;
       const card = el('div', 'chc' + (c.got ? ' got' : '')), pr = T.chProgress(S, c), dn = pr >= c.goal;
@@ -1168,7 +1182,9 @@
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
     labelHomeCh();
-    const nc = T.chEnsure(S, Date.now()); if (nc) { S.ch = nc; save(); chNotified.clear(); if (achOpen) buildAch(); }
+    // le sfide seguono la data del server, non quella del dispositivo
+    const tn = serverNow(), nc = tn == null ? null : T.chEnsure(S, tn);
+    if (nc) { S.ch = nc; save(); chNotified.clear(); if (achOpen) buildAch(); }
     for (const w of ['day', 'week']) { const c = T.chGet(S, w); if (c && !c.got && T.chDone(S, c) && !chNotified.has(w)) { chNotified.add(w); toastMsg(tr('chDone')); sfx('buy'); if (achOpen) buildAch(); } }
     if (achOpen && achTab === 'ch' && (chRef += 1) >= 4) { chRef = 0; buildAch(); } // aggiorna la barra mentre la finestra è aperta
     const o = T.achRemember(S); if (o) S.st = o;
