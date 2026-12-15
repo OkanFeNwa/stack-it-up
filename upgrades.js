@@ -173,7 +173,8 @@
     if (!u || l >= u.max || prestigeMissing(s, id).length) return null;
     const c = prestigeCost(id, l);
     if (!((s.pp || 0) >= c)) return null;
-    const next = { ...s, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
+    const bank = { ...(s.st || {}) }; for (const k of ['lines', 'earned', 'time']) bank[k] = (bank[k] || 0) + (s[k] || 0); // le statistiche a vita non si perdono
+    const next = { ...s, st: bank, pp: s.pp - c, plv: { ...s.plv, [id]: l + 1 } };
     const lv = { ...next.lv };
     for (const [k, v] of Object.entries(startLevels(next))) lv[k] = Math.max(lv[k] || 0, v);
     next.lv = lv;
@@ -183,7 +184,8 @@
   function prestige(s) {
     const gain = prestigeGain(s);
     if (gain < 1) return null;
-    const next = { ...s, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, rate: 0, lv: {} };
+    const bank = { ...(s.st || {}) }; for (const k of ['lines', 'earned', 'time']) bank[k] = (bank[k] || 0) + (s[k] || 0); // le statistiche a vita non si perdono
+    const next = { ...s, st: bank, pp: (s.pp || 0) + gain, ppTotal: (s.ppTotal || 0) + gain, prestiges: (s.prestiges || 0) + 1, earned: 0, lines: 0, time: 0, rate: 0, lv: {} };
     next.points = startPoints(next);
     next.lv = startLevels(next);
     return next;

@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.3.0', date: '2026-12-15', notes: {
+      en: ['New achievements: 27 goals to reach, with a pop-up when you unlock one. They give no bonus, just bragging rights.', 'New statistics: total points, lines, time played, rebirths and more. Find both on the start screen and in Settings → Info.', 'Achievements and statistics are saved with your account.'],
+      it: ['Nuovi obiettivi: 27 traguardi da raggiungere, con un avviso quando ne sblocchi uno. Non danno bonus, solo soddisfazione.', 'Nuove statistiche: punti totali, righe, tempo di gioco, rinascite e altro. Le trovi nella schermata iniziale e in Impostazioni → Info.', 'Obiettivi e statistiche vengono salvati insieme al tuo account.'],
+      es: ['Nuevos logros: 27 metas por alcanzar, con un aviso al desbloquear cada una. No dan bonificaciones, solo satisfacción.', 'Nuevas estadísticas: puntos totales, líneas, tiempo de juego, renacimientos y más. Están en la pantalla de inicio y en Ajustes → Info.', 'Los logros y las estadísticas se guardan con tu cuenta.'],
+      fr: ['Nouveaux succès : 27 objectifs à atteindre, avec une notification à chaque déblocage. Ils ne donnent aucun bonus, seulement la fierté.', 'Nouvelles statistiques : points totaux, lignes, temps de jeu, renaissances et plus encore. Sur l’écran d’accueil et dans Paramètres → Infos.', 'Les succès et les statistiques sont enregistrés avec ton compte.'],
+      de: ['Neue Erfolge: 27 Ziele mit einer Meldung bei jeder Freischaltung. Sie geben keinen Bonus, nur Genugtuung.', 'Neue Statistiken: Gesamtpunkte, Reihen, Spielzeit, Wiedergeburten und mehr. Auf dem Startbildschirm und in Einstellungen → Info.', 'Erfolge und Statistiken werden mit deinem Konto gespeichert.'] } },
     { v: '1.2.0', date: '2026-12-15', notes: {
       en: ['The language selector is now a drop-down menu, on the start screen and in Settings.'],
       it: ['Il selettore della lingua ora è un menù a tendina, nella schermata iniziale e nelle impostazioni.'],

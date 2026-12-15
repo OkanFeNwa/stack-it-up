@@ -21,10 +21,11 @@
 
   const lv = (id) => T.lvl(S, id);
   const tr = (k) => T.t(S.lang, k);
+  const stat = (k, n, max) => { S.st = S.st || {}; S.st[k] = max ? Math.max(S.st[k] || 0, n) : (S.st[k] || 0) + n; }; // statistiche a vita (obiettivi)
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false;
+  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false;
   const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
@@ -163,7 +164,7 @@
     if (G.tutStep(S)) { burst(rows, 0); sfx('clear', lines); bump(); evt('line'); return; } // nel tutorial non si guadagna nulla
     let pts = T.scoreForClear(S, lines);
     pts = Math.round(pts * (mult || 1)); // oro e diamante pesano di più
-    S.points += pts; S.earned += pts; S.lines += lines;
+    S.points += pts; S.earned += pts; S.lines += lines; stat('best', lines, true);
     burst(rows, pts); sfx('clear', lines); bump(); evt('line');
   }
   function placeAndNext() {
@@ -231,7 +232,7 @@
         if (S.settings.effects && fx.parts.length < 150) for (let i = 0; i < 2; i++) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 5, t: 0.6, c: ['#ff5c5c', '#ffd23f'][i] });
       }
     }
-    sfx('skill'); shake();
+    sfx('skill'); shake(); stat('bombs', 1);
     const pts = T.scoreForBlocks(S, n);
     if (pts) { S.points += pts; S.earned += pts; if (S.settings.effects && fx.floats.length < 12) fx.floats.push({ x: cx + 0.5, y: cy, t: 0.9, s: '+' + T.fmt(pts) }); }
   }
@@ -269,7 +270,7 @@
       }
       if (!any) return;
     }
-    cd[id] = T.skillCooldown(S, id); sfx('skill');
+    cd[id] = T.skillCooldown(S, id); sfx('skill'); stat('skills', 1);
     if (id === 'skillTurbo') turbo = 8;
   }
 
@@ -737,7 +738,7 @@
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
     $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
-    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); if (clOpen) buildChangelog(); if (updVer) showUpd();
+    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -910,6 +911,7 @@
   function onAuth(u) {
     acct = u; acctSt = u ? 'idle' : 'off'; acctMsg = ''; acctErr = false; acctAsk = false; delPass = '';
     try { if (u) localStorage.setItem(HINT_KEY, '1'); else localStorage.removeItem(HINT_KEY); } catch (e) {}
+    if (u) stat('cloud', 1, true);
     renderAcct(true); if (u) syncNow(); else settleOffline();
   }
   async function startWatch() { try { await CL.watch(onAuth); } catch (e) { acctSt = 'err'; acctSay('errNet', true); } }
@@ -1010,6 +1012,49 @@
       body.append(h, ul);
     });
   }
+  // ---------- obiettivi e statistiche ----------
+  const achName = (id) => T.achName(T.ACHIEVEMENTS.find((a) => a.id === id), S.lang);
+  const achDesc = (a) => {
+    const k = 'achD_' + a.kind, big = a.kind === 'time' ? String(a.goal / 3600) : T.fmt(a.goal);
+    const s = T.STRINGS[S.lang][k] || T.STRINGS.en[k];
+    return s ? s.replace('{n}', big) : tr('achD_' + a.id);
+  };
+  const NUMERIC = ['lines', 'earned', 'time', 'prestiges', 'best', 'bombs', 'skills', 'away'];
+  function buildAch() {
+    const body = $('achBody'); body.replaceChildren();
+    const L = (k) => T.achLife(S, k), st = [['stEarned', T.fmt(L('earned'))], ['stLines', T.fmt(L('lines'))], ['stTime', fmtTime(L('time'))], ['stReb', S.prestiges || 0],
+      ['stBest', (S.st && S.st.best) || 0], ['stPieces', T.fmt(S.pieces || 0)], ['stBombs', T.fmt((S.st && S.st.bombs) || 0)], ['stSkills', T.fmt((S.st && S.st.skills) || 0)]];
+    const grid = el('div'); grid.id = 'stats';
+    for (const [k, v] of st) { const d = el('div'); d.append(el('span', '', tr(k)), el('b', '', String(v))); grid.append(d); }
+    body.append(el('h3', '', tr('statsTitle')), grid, el('h3', '', tr('achTitle')));
+    let got = 0;
+    for (const a of T.ACHIEVEMENTS) {
+      const at = S.ach && S.ach[a.id], r = el('div', 'ar ' + (at ? 'got' : 'lock')); if (at) got++;
+      const ic = el('div', 'ic'); ic.append(T.icon(at ? 'trophy' : 'lock', 16));
+      const tx = el('div', 'tx'); tx.append(el('div', 'nm', T.achName(a, S.lang)), el('div', 'ds', achDesc(a)));
+      if (at) tx.append(el('div', 'pt', new Date(at).toLocaleDateString(S.lang, { day: 'numeric', month: 'short', year: 'numeric' })));
+      else if (NUMERIC.includes(a.kind)) {
+        const v = Math.min(a.goal, T.achValue(S, a, T.PRESTIGE)), pg = el('div', 'pg'), bar = el('i'); bar.style.width = (100 * v / a.goal) + '%'; pg.append(bar);
+        tx.append(pg, el('div', 'pt', tr('achProg').replace('{v}', a.kind === 'time' ? fmtTime(v) : T.fmt(v)).replace('{n}', a.kind === 'time' ? fmtTime(a.goal) : T.fmt(a.goal))));
+      }
+      r.append(ic, tx); body.append(r);
+    }
+    $('achCount').textContent = tr('achCount').replace('{a}', got).replace('{b}', T.ACHIEVEMENTS.length);
+  }
+  function openAch() { achOpen = true; buildAch(); $('ach').hidden = false; $('achBody').scrollTop = 0; }
+  function closeAch() { achOpen = false; $('ach').hidden = true; last = performance.now(); }
+  $('homeAch').onclick = $('infoAch').onclick = openAch; $('achClose').onclick = closeAch;
+  // controlla ogni mezzo secondo: registra i nuovi obiettivi e li annuncia (più d'uno insieme = un solo avviso)
+  let achTimer = 0, achChk = 0;
+  function checkAch(dt) {
+    if ((achChk += dt) < 0.5) return; achChk = 0;
+    const o = T.achRemember(S); if (o) S.st = o;
+    const f = T.achFresh(S, T.PRESTIGE); if (!f.length) return;
+    S.ach = S.ach || {}; const now = Date.now(); for (const id of f) S.ach[id] = now;
+    const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(f.length === 1 ? tr('achUnlocked').replace('{n}', achName(f[0])) : tr('achMany').replace('{n}', f.length)));
+    t.hidden = false; clearTimeout(achTimer); achTimer = setTimeout(() => { t.hidden = true; }, 4000);
+    sfx('buy'); save(); if (achOpen) buildAch();
+  }
   function openChangelog() { clOpen = true; buildChangelog(); $('changelog').hidden = false; $('clBody').scrollTop = 0; }
   function closeChangelog() { clOpen = false; $('changelog').hidden = true; last = performance.now(); }
   $('infoNews').onclick = $('homeVer').onclick = openChangelog; $('clClose').onclick = closeChangelog;
@@ -1041,6 +1086,7 @@
     }
     if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (achOpen) { closeAch(); e.preventDefault(); return; }
       if (clOpen) { closeChangelog(); e.preventDefault(); return; }
       if (loginOpen) { closeLogin(); e.preventDefault(); return; }
       if (setOpen) { closeSettings(); e.preventDefault(); return; }
@@ -1083,7 +1129,7 @@
   const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN));
   function grantOffline(sec) {
     const gain = T.offlineGain(S, sec); if (!gain) return;
-    S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; save();
+    S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1); save();
     if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
   }
   // All'apertura: chi ha un account aspetta la prima sincronizzazione (il salvataggio più recente può essere online).
@@ -1122,7 +1168,7 @@
         if (T.collides(board, q)) { placeAndNext(); fall = 0; } else piece = q;
       }
     }
-    draw();
+    draw(); checkAch(dt);
     uiT += dt; saveT += dt;
     if (uiT > 0.1) { uiT = 0; refreshLive(); }
     if (saveT > 5) { saveT = 0; save(); pushSoon(); }
