@@ -92,17 +92,18 @@
   // averne i punti. Finita la lista (o senza lista) sceglie sempre il più economico tra quelli acquistabili.
   // Restituisce il nuovo stato e quanti upgrade ha comprato.
   const AUTOBUY_MARKUP = 3;
-  function autoBuy(s) {
+  function autoBuy(s, offline = true) { // offline: paga il triplo (AUTOBUY_MARKUP); mentre si gioca paga il prezzo normale
+    const mk = offline ? AUTOBUY_MARKUP : 1;
     if (!plvl(s, 'pBuyer')) return { state: s, bought: 0 };
     const prio = ((s.settings && s.settings.buyPrio) || []).filter((id) => find(id));
     let cur = s, bought = 0;
     for (let i = 0; i < 500; i++) {
       const vis = shopView(cur).visible, can = (id) => { const u = find(id), l = lvl(cur, id); return !!u && vis.includes(id) && l < u.max && !(u.requires && !lvl(cur, u.requires)); };
       let best = null, wait = false;
-      for (const id of prio) if (can(id)) { const l = lvl(cur, id), c = cost(id, l, cur) * AUTOBUY_MARKUP; if (c <= cur.points) best = { id, l, c }; else wait = true; break; }
+      for (const id of prio) if (can(id)) { const l = lvl(cur, id), c = cost(id, l, cur) * mk; if (c <= cur.points) best = { id, l, c }; else wait = true; break; }
       if (!best && !wait) for (const id of vis) {
         if (!can(id)) continue;
-        const l = lvl(cur, id), c = cost(id, l, cur) * AUTOBUY_MARKUP;
+        const l = lvl(cur, id), c = cost(id, l, cur) * mk;
         if (c <= cur.points && (!best || c < best.c)) best = { id, l, c };
       }
       if (!best) break;

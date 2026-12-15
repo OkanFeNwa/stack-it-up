@@ -862,7 +862,7 @@
     const u = T.UPGRADES.find((x) => x.id === id), l = T.lvl(S, id);
     if (l >= u.max) return tr('prioMax');
     if (!T.shopView(S).visible.includes(id) || (u.requires && !T.lvl(S, u.requires))) return tr('prioLocked');
-    const c = T.cost(id, l, S) * T.AUTOBUY_MARKUP;
+    const c = T.cost(id, l, S);
     return c <= S.points ? tr('prioReady') : tr('prioNeed').replace('{c}', T.fmt(c)).replace('{m}', T.fmt(c - S.points));
   }
   function buildPrio() {
@@ -1340,7 +1340,7 @@
     if ((buyT += dt) >= 5) { // Bot compratore in modalità "sempre": compra anche mentre si gioca
       buyT = 0;
       if (S.settings.buyer !== 'off' && T.plvl(S, 'pBuyer') && !G.tutStep(S)) {
-        const r = T.autoBuy(S);
+        const r = T.autoBuy(S, false); // mentre si gioca: prezzo normale
         if (r.bought) { S = G.sync(r.state); applySize(); lastKey = null; refreshLive(true); $('msg').textContent = tr('awayBought').replace('{n}', r.bought); msgTimer = 4; sfx('buy'); save(); }
       }
     }

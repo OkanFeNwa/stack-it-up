@@ -237,3 +237,11 @@ test('bot compratore: la priorità viene prima, aspetta se costa troppo, poi tor
   assert.equal(U.autoBuy({ ...pr, settings: { buyPrio: ['nonEsiste'] }, points: cIntel }).state.lv.botIntel, 1); // id sconosciuti ignorati
   assert.equal(U.autoBuy({ ...s0, points: cIntel }).state.lv.botIntel, 1); // senza lista: il meno costoso
 });
+
+test('bot compratore: online paga il prezzo normale, offline il triplo', () => {
+  const s = { points: 0, lv: { botUnlock: 1 }, plv: { pBuyer: 1 } };
+  const c = U.cost('botSpeed', 0, s);
+  assert.equal(U.autoBuy({ ...s, points: c }, false).state.lv.botSpeed, 1);
+  assert.equal(U.autoBuy({ ...s, points: c }, true).bought, 0);
+  assert.equal(U.autoBuy({ ...s, points: c * 3 }).state.lv.botSpeed, 1); // di default (offline) il triplo
+});

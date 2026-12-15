@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.19.1', date: '2026-12-15', notes: {
+      en: ['Auto-buyer: while you play it now pays the normal shop price; only offline purchases cost 3×. The priority list shows the normal price.'],
+      it: ['Bot compratore: mentre giochi paga il prezzo normale del negozio; solo gli acquisti offline costano il triplo. La lista di priorità mostra il prezzo normale.'],
+      es: ['Bot comprador: mientras juegas paga el precio normal de la tienda; solo las compras sin conexión cuestan el triple. La lista de prioridad muestra el precio normal.'],
+      fr: ['Bot acheteur : pendant que tu joues, il paie le prix normal de la boutique ; seuls les achats hors ligne coûtent le triple. La liste de priorité affiche le prix normal.'],
+      de: ['Kauf-Bot: Während du spielst, zahlt er den normalen Shop-Preis; nur Käufe offline kosten das Dreifache. Die Prioritätsliste zeigt den normalen Preis.'] } },
     { v: '1.19.0', date: '2026-12-15', notes: {
       en: ['Auto-buyer priority list now shows, for each upgrade, what is going on: the price the bot pays (3× the shop price) and how much is missing, ready to buy, already at max or not unlocked yet. The bot waits for the first buyable upgrade in the list, so a missing price is what keeps it from buying.'],
       it: ['La lista di priorità del bot compratore ora mostra per ogni upgrade cosa sta succedendo: il prezzo che paga il bot (3× quello del negozio) e quanto manca, se è pronto all\'acquisto, già al massimo o non ancora sbloccato. Il bot aspetta il primo upgrade acquistabile della lista, quindi a bloccarlo è proprio il prezzo che manca.'],
