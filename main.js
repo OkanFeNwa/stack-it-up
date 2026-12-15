@@ -582,6 +582,7 @@
       card.append(bar, el('small', 'gl', T.fmt(S.earned) + ' / ' + T.fmt(base)));
     }
     box.append(card);
+    const tb = el('button', (S.pp || 0) > 0 ? 'primary' : '', tr('pr_tree') + ((S.pp || 0) > 0 ? ' · ' + T.fmt(S.pp) + ' ' + tr('pr_ppShort') : '')); tb.id = 'openTree'; tb.onclick = openTree; box.append(tb); // l'albero si apre anche senza rinascere, per spendere i punti prestigio rimasti
   }
   // Albero del prestigio: un elenco a sezioni (niente linee che si incrociano). Ogni voce dice cosa fa, quanto costa e cosa serve per sbloccarla.
   const PR_SECTIONS = [

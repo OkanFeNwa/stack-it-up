@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.20.0', date: '2026-12-15', notes: {
+      en: ['The prestige tree can now be opened any time from the Prestige tab ("Skill tree" button, showing the prestige points left to spend), not only right after a rebirth.'],
+      it: ['L\'albero del prestigio ora si può aprire in qualsiasi momento dalla scheda Prestigio (pulsante «Albero abilità», con i punti prestigio da spendere), non solo subito dopo una rinascita.'],
+      es: ['El árbol de prestigio ahora se puede abrir en cualquier momento desde la pestaña Prestigio (botón «Árbol de habilidades», con los puntos de prestigio por gastar), no solo justo después de renacer.'],
+      fr: ['L\'arbre de prestige peut maintenant s\'ouvrir à tout moment depuis l\'onglet Prestige (bouton « Arbre de compétences », avec les points de prestige à dépenser), et pas seulement juste après une renaissance.'],
+      de: ['Der Prestige-Baum lässt sich jetzt jederzeit im Reiter Prestige öffnen (Schaltfläche „Fähigkeitenbaum“, mit den übrigen Prestigepunkten), nicht nur direkt nach einer Wiedergeburt.'] } },
     { v: '1.19.2', date: '2026-12-15', notes: {
       en: ['Auto-buyer: it now always pays the normal shop price, online and offline.'],
       it: ['Bot compratore: ora paga sempre il prezzo normale del negozio, sia online che offline.'],
