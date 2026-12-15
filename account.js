@@ -34,6 +34,7 @@
       if ((u.providerData || []).some((p) => p.providerId === 'google.com')) await au.reauthenticateWithPopup(u, new au.GoogleAuthProvider());
       else await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(u.email, pw || ''));
       await fs.deleteDoc(fs.doc(db, 'saves', uid));
+      try { await fs.deleteDoc(fs.doc(db, 'leaderboard', uid)); } catch (e) {} // e dalla classifica, se c'era
       await au.deleteUser(u);
     },
     // Salvataggio online: un documento per utente, saves/{uid}.
@@ -45,6 +46,13 @@
     // base = l'updatedAt che questo dispositivo ha visto per ultimo (0 se il documento non esiste): se nel frattempo
     // un altro dispositivo ha scritto, le regole rifiutano la scrittura (permission-denied) e non si perde nulla.
     async push(text, at, base) { await load(); await fs.setDoc(fs.doc(db, 'saves', uidNow()), { state: text, updatedAt: at, base: base || 0, v: 1 }); },
+    // Classifica: un documento per utente, leaderboard/{uid}, leggibile da tutti. Chi partecipa sceglie un soprannome (mai l'email).
+    async lbTop(n) {
+      await load(); const s = await fs.getDocs(fs.query(fs.collection(db, 'leaderboard'), fs.orderBy('score', 'desc'), fs.limit(n)));
+      return s.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    },
+    async lbPush(name, score, reb) { await load(); await fs.setDoc(fs.doc(db, 'leaderboard', uidNow()), { name, score, reb, updatedAt: Date.now() }); },
+    async lbRemove() { await load(); await fs.deleteDoc(fs.doc(db, 'leaderboard', uidNow())); },
   };
   window.TI = Object.assign(window.TI || {}, { cloud });
 })();

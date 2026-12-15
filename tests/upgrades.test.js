@@ -153,9 +153,9 @@ test('le abilità del prestigio si cumulano: ripartono a ogni rinascita e valgon
   assert.ok(U.prestigeMissing({ plv: { pBot: 1, pTurbo: 1, pCost: 6 } }, 'pChain').some(([id]) => id === 'pBomb')); // la Catena richiede la Bomba
 });
 
-test('albero: completarlo costa 22 PP', () => {
+test('albero: completarlo costa 28 PP', () => {
   const total = U.PRESTIGE.reduce((t, u) => { let c = 0; for (let l = 0; l < u.max; l++) c += U.prestigeCost(u.id, l); return t + c; }, 0);
-  assert.equal(total, 22);
+  assert.equal(total, 28);
 });
 
 test('guadagno offline: serve l\'upgrade e il bot acceso; 0,5 punti per ogni punto di ritmo; massimo 8 ore', () => {
@@ -213,4 +213,14 @@ test('oltre l\'albero: serve l\'albero completo; costo crescente; effetti su pun
   assert.equal(o.elv.eOffline, 20); // limite
   const base = { lv: { offline: 1, botUnlock: 1 }, rate: 100, settings: {} };
   assert.equal(U.offlineGain({ ...base, elv: { eOffline: 20 } }, 1000), Math.floor(100 * 1000 * 0.9));
+});
+
+test('limite offline: 8 ore, +4 a livello del nodo Orizzonte; nerf di valore blocchi e moltiplicatore righe', () => {
+  const U = require('../upgrades.js');
+  const b = { lv: { offline: 1, botUnlock: 1 }, rate: 10, settings: {}, plv: {} };
+  assert.equal(U.offlineCap(b), 8 * 3600);
+  assert.equal(U.offlineCap({ ...b, plv: { pCap: 3 } }), 20 * 3600);
+  assert.equal(U.offlineGain({ ...b, plv: { pCap: 3 } }, 30 * 3600), Math.floor(10 * 20 * 3600 * 0.5));
+  assert.equal(U.offlineGain(b, 30 * 3600), Math.floor(10 * 8 * 3600 * 0.5));
+  assert.equal(U.scoreForClear({ lv: { blockValue: 10, lineMult: 10 }, plv: {} }, 1), Math.round(10 * (1 + 3) * (1 + 1.5)));
 });

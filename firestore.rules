@@ -16,5 +16,16 @@ service cloud.firestore {
         && request.resource.data.state is string && request.resource.data.state.size() < 200000
         && request.resource.data.updatedAt is number && request.resource.data.base == resource.data.updatedAt;
     }
+    // Classifica: la leggono tutti, ognuno scrive o cancella solo la propria riga (soprannome di 3-16 caratteri, punti e rinascite).
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'score', 'reb', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 16
+        && request.resource.data.score is number && request.resource.data.score >= 0
+        && request.resource.data.reb is number && request.resource.data.reb >= 0
+        && request.resource.data.updatedAt is number;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }

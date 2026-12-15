@@ -80,10 +80,11 @@
   // OFFLINE_RATE punti per ogni punto che si guadagnerebbe a gioco aperto, per al massimo OFFLINE_CAP secondi.
   // `rate` (punti/secondo) è la media mobile del ritmo reale, tenuta aggiornata da main.js durante il gioco.
   const OFFLINE_RATE = 0.5, OFFLINE_CAP = 8 * 3600, OFFLINE_MIN = 30;
+  const offlineCap = (s) => OFFLINE_CAP + 4 * 3600 * plvl(s, 'pCap'); // limite del guadagno offline: 8 ore, +4 ore a livello del nodo Orizzonte (fino a 20)
   function offlineGain(s, sec) {
     if (!lvl(s, 'offline') || !lvl(s, 'botUnlock') || (s.settings && s.settings.bot === false)) return 0;
     if (!(sec >= OFFLINE_MIN) || !(s.rate > 0)) return 0;
-    return Math.floor(s.rate * Math.min(sec, OFFLINE_CAP) * (OFFLINE_RATE + 0.02 * elvl(s, 'eOffline')));
+    return Math.floor(s.rate * Math.min(sec, offlineCap(s)) * (OFFLINE_RATE + 0.02 * elvl(s, 'eOffline')));
   }
 
   // Bot compratore (nodo pBuyer): mentre si è offline compra gli upgrade del negozio (non quelli del prestigio) pagandoli AUTOBUY_MARKUP volte il prezzo.
@@ -107,7 +108,7 @@
   }
 
   // 1 linea = 10; 4 linee = 160 (cresce col quadrato).
-  const scoreMult = (s) => (1 + 0.5 * lvl(s, 'blockValue')) * (1 + 0.25 * lvl(s, 'lineMult')) * globalMult(s);
+  const scoreMult = (s) => (1 + 0.3 * lvl(s, 'blockValue')) * (1 + 0.15 * lvl(s, 'lineMult')) * globalMult(s); // valore blocchi +30% e moltiplicatore righe +15% a livello
   const scoreForClear = (s, lines) => Math.round(lines * lines * 10 * scoreMult(s));
   const scoreForBlocks = (s, n) => Math.max(n ? 1 : 0, Math.round(n * 0.5 * scoreMult(s))); // la bomba paga poco
 
@@ -160,8 +161,9 @@
     { id: 'pLaser', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 2]] },
     { id: 'pRain', baseCost: 1, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 3]] },
     { id: 'pChain', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
-    { id: 'pBuyer', baseCost: 2, growth: 1, max: 1, req: [['pIncome', 1]] }, // offline il bot compra gli upgrade da solo, a prezzo maggiorato
-  ];  // totale per completare l'albero: 22 PP
+    { id: 'pBuyer', baseCost: 2, growth: 1, max: 1, req: [['pIncome', 1]] },
+    { id: 'pCap', baseCost: 2, growth: 1, max: 3, req: [['pBuyer', 1]] }, // il limite del guadagno offline sale di 4 ore a livello // offline il bot compra gli upgrade da solo, a prezzo maggiorato
+  ];  // totale per completare l'albero: 28 PP
   // Oltre l'albero: completato, i PP si spendono in potenziamenti ripetibili, con costo che cresce a ogni livello.
   const ENDLESS = [
     { id: 'eIncome', baseCost: 3, growth: 1.3, max: Infinity },  // +8% punti a livello
@@ -237,7 +239,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { ENDLESS, elvl, treeComplete, endlessCost, buyEndless, AUTOBUY_MARKUP, autoBuy, OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { offlineCap, ENDLESS, elvl, treeComplete, endlessCost, buyEndless, AUTOBUY_MARKUP, autoBuy, OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

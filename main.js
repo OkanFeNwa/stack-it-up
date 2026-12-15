@@ -25,7 +25,7 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false;
+  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false, lbOpen = false;
   const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
@@ -578,53 +578,42 @@
     }
     box.append(card);
   }
-  // Albero: nodi in griglia (colonna, riga), linee dai requisiti; il nodo scelto mostra costo e requisiti sotto.
-  const PR_POS = { pBot: [2, 2], pStart: [2, 1], pFast: [2, 0], pIncome: [1, 2], pCost: [1, 3], pCost2: [0, 3], pBuyer: [0, 2], pBomb: [3, 1], pAuto: [4, 0], pLaser: [4, 1], pGold: [3, 3], pRain: [4, 3], pTurbo: [3, 4], pChain: [4, 4] };
-  const PR_W = 62, PR_H = 70;
-  let prSel = 'pBot';
-  function prestigeTree() {
-    const wrap = el('div', 'ptreewrap'), tree = el('div', 'ptree');
-    tree.style.width = 5 * PR_W + 'px'; tree.style.height = 5 * PR_H + 'px';
-    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('width', 5 * PR_W); svg.setAttribute('height', 5 * PR_H);
-    const ctr = (id) => [PR_POS[id][0] * PR_W + PR_W / 2, PR_POS[id][1] * PR_H + PR_H / 2];
-    for (const u of T.PRESTIGE) {
-      if (u.id === 'pBot') continue;
-      for (const [from, need] of (u.req && u.req.length ? u.req : [['pBot', 1]])) {
-        const ln = document.createElementNS(ns, 'line'), [x1, y1] = ctr(from), [x2, y2] = ctr(u.id);
-        ln.setAttribute('x1', x1); ln.setAttribute('y1', y1); ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
-        ln.setAttribute('class', T.plvl(S, from) >= need ? 'on' : '');
-        svg.append(ln);
-      }
-    }
-    tree.append(svg);
-    for (const u of T.PRESTIGE) {
-      const l = T.plvl(S, u.id), maxed = l >= u.max, miss = T.prestigeMissing(S, u.id);
-      const n = el('button', 'pnode ' + (l ? 'owned' : miss.length ? 'locked' : 'avail') + (prSel === u.id ? ' sel' : ''));
-      n.style.left = PR_POS[u.id][0] * PR_W + 3 + 'px'; n.style.top = PR_POS[u.id][1] * PR_H + 5 + 'px';
-      n.append(el('span', '', tr('up_' + u.id)), el('small', '', miss.length && !l ? '🔒' : u.max > 1 ? l + '/' + u.max : l ? '✓' : T.prestigeCost(u.id, 0) + ' PP'));
-      n.onclick = () => { prSel = u.id; renderTree(); };
-      tree.append(n);
-    }
-    wrap.append(tree);
-    const u = T.PRESTIGE.find((x) => x.id === prSel) || T.PRESTIGE[0];
+  // Albero del prestigio: un elenco a sezioni (niente linee che si incrociano). Ogni voce dice cosa fa, quanto costa e cosa serve per sbloccarla.
+  const PR_SECTIONS = [
+    ['prSecBase', ['pBot']],
+    ['prSecEco', ['pIncome', 'pCost', 'pCost2', 'pStart', 'pFast']],
+    ['prSecSkills', ['pBomb', 'pGold', 'pTurbo', 'pLaser', 'pRain', 'pChain', 'pAuto']],
+    ['prSecOffline', ['pBuyer', 'pCap']],
+  ];
+  function prNode(u) {
     const l = T.plvl(S, u.id), maxed = l >= u.max, c = T.prestigeCost(u.id, l), miss = T.prestigeMissing(S, u.id);
-    const row = el('div', 'up gate'), name = el('div', '', tr('up_' + u.id));
-    name.append(el('small', '', tr('d_' + u.id) + (u.max > 1 ? ' · ' + tr('level') + ' ' + l : '')));
-    if (miss.length && !maxed) name.append(el('small', 'gl need', tr('pr_req') + ' ' + miss.map(([id, n]) => tr('up_' + id) + (T.PRESTIGE.find((x) => x.id === id).max > 1 ? ' ' + n : '')).join(', ')));
+    const st = maxed ? 'done' : l ? 'part' : miss.length ? 'locked' : 'avail';
+    const row = el('div', 'prn ' + st), tx = el('div', 'tx'), nm = el('div', 'nm', tr('up_' + u.id));
+    if (u.max > 1) nm.append(el('span', 'pips', ' ' + l + '/' + u.max));
+    tx.append(nm, el('div', 'ds', tr('d_' + u.id)));
+    if (miss.length && !maxed) tx.append(el('div', 'rq', tr('pr_req') + ' ' + miss.map(([id, n]) => tr('up_' + id) + (T.PRESTIGE.find((x) => x.id === id).max > 1 ? ' ' + n : '')).join(', ')));
     const b = el('button', '', maxed ? tr('max') : miss.length ? '🔒' : c + ' PP');
     b.disabled = maxed || !!miss.length || (S.pp || 0) < c; b.dataset.cost = c; b.dataset.cur = 'pp'; b.dataset.max = maxed || miss.length ? 1 : 0;
     b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); buildSkills(); };
-    row.append(name, b);
-    const out = el('div'); out.append(wrap, row);
+    row.append(tx, b); return row;
+  }
+  function prestigeTree() {
+    const out = el('div', 'prlist');
+    for (const [key, ids] of PR_SECTIONS) {
+      out.append(el('h3', 'prsec', tr(key)));
+      for (const id of ids) out.append(prNode(T.PRESTIGE.find((u) => u.id === id)));
+    }
+    const sum = el('div', 'prsum', tr('prDone').replace('{a}', T.PRESTIGE.filter((u) => T.plvl(S, u.id) >= u.max).length).replace('{b}', T.PRESTIGE.length));
+    out.append(sum);
     if (T.treeComplete(S)) { // albero completo: potenziamenti ripetibili
-      out.append(el('h3', 'endh', tr('pr_endless')));
+      out.append(el('h3', 'prsec', tr('pr_endless')));
       for (const e of T.ENDLESS) {
-        const l = T.elvl(S, e.id), maxed = l >= e.max, c = T.endlessCost(e.id, l), r = el('div', 'up gate'), nm = el('div', '', tr('up_' + e.id));
-        nm.append(el('small', '', tr('d_' + e.id) + ' · ' + tr('level') + ' ' + l + (e.max < Infinity ? '/' + e.max : '')));
+        const l = T.elvl(S, e.id), maxed = l >= e.max, c = T.endlessCost(e.id, l), r = el('div', 'prn ' + (maxed ? 'done' : 'avail')), tx = el('div', 'tx'), nm = el('div', 'nm', tr('up_' + e.id));
+        nm.append(el('span', 'pips', ' ' + l + (e.max < Infinity ? '/' + e.max : '')));
+        tx.append(nm, el('div', 'ds', tr('d_' + e.id)));
         const bt = el('button', '', maxed ? tr('max') : c + ' PP'); bt.disabled = maxed || (S.pp || 0) < c; bt.dataset.cost = c; bt.dataset.cur = 'pp'; bt.dataset.max = maxed ? 1 : 0;
         bt.onclick = () => { const nx = T.buyEndless(S, e.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); };
-        r.append(nm, bt); out.append(r);
+        r.append(tx, bt); out.append(r);
       }
     }
     return out;
@@ -635,7 +624,7 @@
     const info = $('ptreePP'); info.replaceChildren(el('span', '', tr('pr_pp') + ': '), el('b', '', T.fmt(S.pp || 0)));
     $('ptreeBody').replaceChildren(prestigeTree());
   }
-  function openTree() { treeOpen = true; $('ptree').hidden = false; prSel = 'pBot'; renderTree(); }
+  function openTree() { treeOpen = true; $('ptree').hidden = false; renderTree(); $('ptreeBody').scrollTop = 0; }
   function closeTree() { treeOpen = false; $('ptree').hidden = true; save(); lastKey = null; refreshLive(true); last = performance.now(); }
   function doPrestige() {
     const n = T.prestige(S); if (!n) return;
@@ -790,7 +779,7 @@
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost; $('setGest').checked = S.settings.gestures !== false;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
     $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
-    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
+    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); labelBtn($('homeLb'), 'list', tr('lbTitle')); $('infoLb').textContent = $('lbTitle').textContent = tr('lbTitle'); $('lbClose').textContent = tr('back'); if (lbOpen) renderLb(); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -1108,6 +1097,46 @@
     t.hidden = false; clearTimeout(achTimer); achTimer = setTimeout(() => { t.hidden = true; }, 4000);
     sfx('buy'); save(); if (achOpen) buildAch();
   }
+  // ---------- classifica online ----------
+  // Chi vuole partecipa con un soprannome (salvato nei dati del gioco, quindi uguale su ogni dispositivo). Ordinata per punti totali guadagnati.
+  let lbRows = null, lbErr = false, lbBusy = false, lbMsg = '', lastLb = 0, lbSent = -1;
+  const lbScore = () => Math.floor(T.achLife(S, 'earned'));
+  async function pushLb(force) {
+    const name = S.st && S.st.lbName; if (!acct || !name) return;
+    const sc = lbScore(); if (!force && (sc === lbSent || Date.now() - lastLb < 300000)) return;
+    lastLb = Date.now(); try { await CL.lbPush(name, sc, S.prestiges || 0); lbSent = sc; } catch (e) {}
+  }
+  async function loadLb() { lbBusy = true; lbErr = false; renderLb(); try { lbRows = await CL.lbTop(50); } catch (e) { lbErr = true; } lbBusy = false; renderLb(); }
+  function renderLb() {
+    const body = $('lbBody'); body.replaceChildren();
+    const name = S.st && S.st.lbName;
+    body.append(el('div', 'note', tr('lbNote')));
+    if (!acct) { const b = el('button', 'primary', tr('acctHome')); b.style.cssText = 'padding:6px 16px;font-size:14px'; b.onclick = () => { closeLb(); openLogin(); }; body.append(el('div', 'say', tr('lbLogin')), b); }
+    else if (!name) {
+      const j = el('div', 'join'), inp = el('input'); inp.id = 'lbName'; inp.maxLength = 16; inp.placeholder = tr('lbName'); inp.onkeydown = (e) => e.stopPropagation();
+      const b = el('button', 'primary', tr('lbJoin')); b.style.cssText = 'padding:6px 16px;font-size:14px';
+      b.onclick = async () => {
+        const v = inp.value.trim().replace(/\s+/g, ' '); if (v.length < 3 || v.length > 16) { lbMsg = tr('lbBadName'); return renderLb(); }
+        S.st = S.st || {}; S.st.lbName = v; save(); lbMsg = ''; await pushLb(true); loadLb();
+      };
+      j.append(inp, b); body.append(j); if (lbMsg) body.append(el('div', 'say err', lbMsg));
+    } else {
+      const b = el('button', '', tr('lbLeave')); b.style.cssText = 'padding:5px 12px;font-size:13px';
+      b.onclick = async () => { try { await CL.lbRemove(); } catch (e) {} delete S.st.lbName; lbSent = -1; save(); loadLb(); };
+      body.append(el('div', 'say', tr('lbYou').replace('{n}', name)), b);
+    }
+    if (lbBusy && !lbRows) body.append(el('div', 'say', tr('lbLoading')));
+    else if (lbErr) body.append(el('div', 'say err', tr('errNet')));
+    else if (lbRows) {
+      if (!lbRows.length) body.append(el('div', 'say', tr('lbEmpty')));
+      const ol = el('ol'); lbRows.forEach((r, i) => {
+        const li = el('li', acct && r.uid === acct.uid ? 'me' : ''); li.append(el('span', 'rk', String(i + 1)), el('span', 'nm', String(r.name || '?')), el('span', 'sc', T.fmt(r.score || 0)), el('span', 'rb', '↻' + (r.reb || 0))); ol.append(li);
+      }); body.append(ol);
+    }
+  }
+  function openLb() { lbOpen = true; $('lb').hidden = false; ensureWatch(); lbMsg = ''; loadLb(); }
+  function closeLb() { lbOpen = false; $('lb').hidden = true; last = performance.now(); }
+  $('homeLb').onclick = $('infoLb').onclick = openLb; $('lbClose').onclick = closeLb;
   function openChangelog() { clOpen = true; buildChangelog(); $('changelog').hidden = false; $('clBody').scrollTop = 0; }
   function closeChangelog() { clOpen = false; $('changelog').hidden = true; last = performance.now(); }
   $('infoNews').onclick = $('homeVer').onclick = openChangelog; $('clClose').onclick = closeChangelog;
@@ -1139,6 +1168,7 @@
     }
     if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (lbOpen) { closeLb(); e.preventDefault(); return; }
       if (achOpen) { closeAch(); e.preventDefault(); return; }
       if (clOpen) { closeChangelog(); e.preventDefault(); return; }
       if (loginOpen) { closeLogin(); e.preventDefault(); return; }
@@ -1254,7 +1284,7 @@
     draw(); checkAch(dt);
     uiT += dt; saveT += dt;
     if (uiT > 0.1) { uiT = 0; refreshLive(); }
-    if (saveT > 5) { saveT = 0; save(); pushSoon(); }
+    if (saveT > 5) { saveT = 0; save(); pushSoon(); pushLb(); }
     requestAnimationFrame(frame);
   }
 

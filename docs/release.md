@@ -24,3 +24,11 @@ La versione si vede in Impostazioni → Info e nella schermata iniziale; le novi
 ## App installabile (PWA)
 
 `manifest.webmanifest` + `sw.js` + `icons/`. Il service worker usa la strategia «prima la rete»: online si ha sempre l'ultima versione (l'avviso di aggiornamento funziona come prima), offline l'ultima copia salvata. All'installazione mette in cache tutti gli script elencati in `index.html`, quindi un nuovo script aggiunto alla pagina viene incluso da solo. `version.json` e `sw.js` non passano mai dalla cache. Le icone PNG si rigenerano dall'icona SVG (la versione «maskable» ha il disegno ridotto nella zona sicura).
+
+## Controllo dopo il rilascio
+
+`node tools/check-live.js [url] [--wait=secondi]` verifica il sito pubblicato: versione online uguale a `version.json`, `index.html` e ogni script con il suo `?v=`, manifest, service worker e icone. Con `--wait=600` riprova finché GitHub Pages non si aggiorna. Lo lancia anche `.github/workflows/check.yml` a ogni push su `main` (prima i test, poi il controllo del sito): se fallisce, GitHub manda un'email.
+
+## Classifica online
+
+Collezione Firestore `leaderboard/{uid}` (soprannome, punti totali, rinascite): le regole sono in `firestore.rules` e vanno ripubblicate nella console Firebase a ogni modifica. Il soprannome non viene filtrato: se serve moderazione, si cancella la riga dalla console.
