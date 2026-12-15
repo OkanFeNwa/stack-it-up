@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.5.0', date: '2026-12-15', notes: {
+      en: ['Stack It Up is now an installable app: use the “Install the app” button on the start screen (on iPhone: Share → Add to Home Screen). It opens full screen and keeps working without a connection.'],
+      it: ['Stack It Up ora è un’app installabile: usa il pulsante “Installa l’app” nella schermata iniziale (su iPhone: Condividi → Aggiungi alla schermata Home). Si apre a schermo intero e funziona anche senza connessione.'],
+      es: ['Stack It Up ahora es una app instalable: usa el botón “Instalar la app” en la pantalla de inicio (en iPhone: Compartir → Añadir a pantalla de inicio). Se abre a pantalla completa y funciona sin conexión.'],
+      fr: ['Stack It Up est maintenant une app installable : utilise le bouton « Installer l’app » sur l’écran d’accueil (sur iPhone : Partager → Sur l’écran d’accueil). Elle s’ouvre en plein écran et fonctionne sans connexion.'],
+      de: ['Stack It Up ist jetzt eine installierbare App: Nutze die Schaltfläche „App installieren“ auf dem Startbildschirm (iPhone: Teilen → Zum Home-Bildschirm). Sie öffnet sich im Vollbild und funktioniert auch ohne Verbindung.'] } },
     { v: '1.4.0', date: '2026-12-15', notes: {
       en: ['New prestige node “Auto-buyer”: while you are offline the bot buys shop upgrades for you, paying 3× the price. It needs the Offline earnings upgrade.', 'The mascot’s “reach N points” message now closes instantly when you click outside it.'],
       it: ['Nuovo nodo del prestigio “Bot compratore”: mentre sei offline il bot compra gli upgrade del negozio per te, pagandoli il triplo. Serve l’upgrade Guadagno offline.', 'Il messaggio della mascotte “raggiungi N punti” ora si chiude subito cliccando fuori.'],

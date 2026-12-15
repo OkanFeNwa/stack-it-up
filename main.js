@@ -720,6 +720,20 @@
     setTimeout(() => { S = G.ack(S, curMsg); save(); curKey = null; lastKey = null; mascotLeaving = false; last = performance.now(); refreshLive(true); }, 300);
   };
 
+  // ---------- app installabile ----------
+  // Chrome/Edge/Android: l'evento beforeinstallprompt permette di aprire la finestra di installazione. iPhone/iPad: non esiste, si spiega a parole.
+  let installEv = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const iosSafari = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone();
+  function showInstall() { $('homeInstall').hidden = standalone() || !(installEv || iosSafari()); }
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; showInstall(); });
+  addEventListener('appinstalled', () => { installEv = null; $('installHint').hidden = true; showInstall(); });
+  $('homeInstall').onclick = async () => {
+    if (installEv) { const e = installEv; installEv = null; showInstall(); e.prompt(); try { await e.userChoice; } catch (x) {} return; }
+    $('installHint').textContent = tr('installIos'); $('installHint').hidden = !$('installHint').hidden;
+  };
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
   function buildStatic() {
     document.title = tr('title'); document.documentElement.lang = S.lang;
     $('title').textContent = $('homeTitle').textContent = tr('title'); $('homeSub').textContent = tr('subtitle');
@@ -740,7 +754,7 @@
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
     $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
-    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
+    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 

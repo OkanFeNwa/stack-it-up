@@ -20,3 +20,7 @@ Ogni aumento azzera le cifre a destra (da 1.2.3: `game` → 2.0.0, `patch` → 1
 Lo script tiene allineati `version.json`, `version.js` e il `?v=` di ogni script in `index.html`: il `?v=` diverso fa scaricare i file nuovi
 invece delle copie vecchie nella cache del browser. `tests/version.test.js` fallisce se i tre non coincidono o se manca la voce del changelog.
 La versione si vede in Impostazioni → Info e nella schermata iniziale; le novità si aprono dal pulsante accanto.
+
+## App installabile (PWA)
+
+`manifest.webmanifest` + `sw.js` + `icons/`. Il service worker usa la strategia «prima la rete»: online si ha sempre l'ultima versione (l'avviso di aggiornamento funziona come prima), offline l'ultima copia salvata. All'installazione mette in cache tutti gli script elencati in `index.html`, quindi un nuovo script aggiunto alla pagina viene incluso da solo. `version.json` e `sw.js` non passano mai dalla cache. Le icone PNG si rigenerano dall'icona SVG (la versione «maskable» ha il disegno ridotto nella zona sicura).
