@@ -12,7 +12,7 @@
     ach: {}, st: {}, elv: {}, // elv = livelli dei potenziamenti infiniti del prestigio
      // obiettivi sbloccati (id → data) e statistiche a vita
     pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
-    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, gestures: true, buyer: 'offline', // buyer: bot compratore 'off' | 'offline' | 'always'
+    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, gestures: true, buyer: 'on', // buyer: bot compratore 'on' (sempre, online e offline) | 'off'
        keys: copyKeys() },
   });
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.

@@ -550,6 +550,11 @@
         const r = el('div', 'up botsw'), lab = el('label', '', tr('botActive')), cb = el('input'); cb.type = 'checkbox'; cb.id = 'botSw'; cb.checked = botOn(); lab.htmlFor = 'botSw';
         cb.onchange = () => { S.settings.bot = cb.checked; botAcc = 0; save(); syncTouch(); };
         r.append(lab, cb); box.append(r);
+        if (T.plvl(S, 'pBuyer')) { // bot compratore: lavora sempre (online e offline) finché non lo si spegne
+          const r2 = el('div', 'up botsw'), lab2 = el('label', '', tr('buyerActive')), cb2 = el('input'); cb2.type = 'checkbox'; cb2.id = 'buyerSw'; cb2.checked = S.settings.buyer !== 'off'; lab2.htmlFor = 'buyerSw';
+          cb2.onchange = () => { S.settings.buyer = cb2.checked ? 'on' : 'off'; save(); };
+          r2.append(lab2, cb2); box.append(r2);
+        }
       }
       for (const u of rows) box.append(upRow(u));
       for (const _ of teasers) {
@@ -773,8 +778,7 @@
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
     $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
-    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('setTmL').textContent = tr('setTm'); $('setTmD').textContent = tr('setTmD'); $('setTm').checked = tmOn; $('cnTitle').textContent = tr('cnTitle'); $('cnBody').textContent = tr('cnBody'); $('cnYes').textContent = tr('cnYes'); $('cnNo').textContent = tr('cnNo'); $('buyerRow').hidden = $('prioRow').hidden = !T.plvl(S, 'pBuyer'); $('prioL').textContent = tr('prioL'); $('prioTitle').textContent = tr('prioTitle'); $('prioClose').textContent = tr('back'); prioLabel(); if (prioOpen) buildPrio();
-    $('setBuyer').replaceChildren(...[['off', 'buyerOff'], ['offline', 'buyerOffline'], ['always', 'buyerAlways']].map(([v, k]) => { const o = el('option', '', tr(k)); o.value = v; return o;})); $('setBuyer').value = S.settings.buyer || 'offline';
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setTmL').textContent = tr('setTm'); $('setTmD').textContent = tr('setTmD'); $('setTm').checked = tmOn; $('cnTitle').textContent = tr('cnTitle'); $('cnBody').textContent = tr('cnBody'); $('cnYes').textContent = tr('cnYes'); $('cnNo').textContent = tr('cnNo'); $('prioRow').hidden = !T.plvl(S, 'pBuyer'); $('prioL').textContent = tr('prioL'); $('prioTitle').textContent = tr('prioTitle'); $('prioClose').textContent = tr('back'); prioLabel(); if (prioOpen) buildPrio();
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost; $('setGest').checked = S.settings.gestures !== false;
@@ -851,7 +855,6 @@
   for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.tab);
   $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
-  $('setBuyer').onchange = (e) => { S.settings.buyer = e.target.value; save(); };
   // priorità del bot compratore: lista ordinata di upgrade da comprare per primi (vedi T.autoBuy)
   let prioOpen = false;
   const prioList = () => (S.settings.buyPrio = (S.settings.buyPrio || []).filter((id) => T.UPGRADES.some((u) => u.id === id)));
@@ -1308,7 +1311,7 @@
     const gain = T.offlineGain(S, sec); if (!gain) return;
     awayCap = sec > T.offlineCap(S) + 60 ? Math.round(T.offlineCap(S) / 3600) : 0;
     S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1);
-    const buy = (S.settings.buyer || 'offline') === 'off' ? { bought: 0 } : T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
+    const buy = S.settings.buyer === 'off' ? { bought: 0 } : T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
     if (buy.bought) { S = G.sync(buy.state); applySize(); lastKey = null; refreshLive(true); }
     save();
     if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
@@ -1329,7 +1332,7 @@
     turbo = Math.max(0, turbo - dt); stepFx(dt);
     if ((buyT += dt) >= 5) { // Bot compratore in modalità "sempre": compra anche mentre si gioca
       buyT = 0;
-      if (S.settings.buyer === 'always' && T.plvl(S, 'pBuyer') && !G.tutStep(S)) {
+      if (S.settings.buyer !== 'off' && T.plvl(S, 'pBuyer') && !G.tutStep(S)) {
         const r = T.autoBuy(S);
         if (r.bought) { S = G.sync(r.state); applySize(); lastKey = null; refreshLive(true); $('msg').textContent = tr('awayBought').replace('{n}', r.bought); msgTimer = 4; sfx('buy'); save(); }
       }

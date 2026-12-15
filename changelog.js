@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.18.0', date: '2026-12-15', notes: {
+      en: ['The auto-buyer now works all the time, online and offline. You can switch it off with the new "Auto-buyer active" switch in the Bot upgrades, just like the bot itself. The old Settings option is gone (the priority list is still there).'],
+      it: ['Il bot compratore ora lavora sempre, sia online che offline. Si spegne con il nuovo interruttore «Bot compratore attivo» tra i potenziamenti del Bot, come il bot stesso. La vecchia opzione nelle Impostazioni non c\'è più (resta la lista di priorità).'],
+      es: ['El bot comprador ahora trabaja siempre, con o sin conexión. Se apaga con el nuevo interruptor «Bot comprador activo» en las mejoras del Bot, igual que el bot. La antigua opción de Ajustes ya no existe (la lista de prioridad sigue ahí).'],
+      fr: ['Le bot acheteur travaille maintenant en permanence, en ligne comme hors ligne. On l\'éteint avec le nouvel interrupteur « Bot acheteur actif » dans les améliorations du Bot, comme le bot lui-même. L\'ancienne option des Réglages a disparu (la liste de priorité reste).'],
+      de: ['Der Kauf-Bot arbeitet jetzt immer, online wie offline. Du schaltest ihn mit dem neuen Schalter „Kauf-Bot aktiv“ bei den Bot-Upgrades aus, genau wie den Bot selbst. Die alte Option in den Einstellungen entfällt (die Prioritätsliste bleibt).'] } },
     { v: '1.17.0', date: '2026-12-15', notes: {
       en: ['Auto-buyer priority: in Settings → General you can pick which upgrades the bot buys first, and in what order. If the next one is too expensive it saves up for it; when the list is done (or empty) it goes back to buying the cheapest.'],
       it: ['Priorità del bot compratore: in Impostazioni → Generale puoi scegliere quali upgrade compra per primi e in che ordine. Se il prossimo costa troppo, mette da parte i punti; finita la lista (o se è vuota) torna a comprare il meno costoso.'],
