@@ -180,7 +180,7 @@ test('guadagno offline: l\'upgrade compare nel negozio dopo la tappa giusta e la
   assert.equal(r.rate, 0);
 });
 
-test('bot compratore: serve il nodo, compra il più economico a prezzo triplo e mai upgrade del prestigio', () => {
+test('bot compratore: serve il nodo, compra il più economico e mai upgrade del prestigio', () => {
   const U = require('../upgrades.js');
   const base = { points: 100000, lv: { botUnlock: 1 }, plv: {} };
   assert.equal(U.autoBuy(base).bought, 0); // senza il nodo non fa nulla
@@ -188,9 +188,9 @@ test('bot compratore: serve il nodo, compra il più economico a prezzo triplo e 
   const r = U.autoBuy(s);
   assert.ok(r.bought > 0 && r.state.points >= 0 && r.state.points < s.points);
   assert.deepEqual(r.state.plv, s.plv);
-  const first = U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * 3 }); // solo botSpeed (30) costa abbastanza
+  const first = U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * U.AUTOBUY_MARKUP }); // solo botSpeed (30) costa abbastanza
   assert.equal(first.bought, 1); assert.equal(first.state.lv.botSpeed, 1); assert.equal(first.state.points, 0);
-  assert.equal(U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * 3 - 1 }).bought, 0); // un punto in meno: niente
+  assert.equal(U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * U.AUTOBUY_MARKUP - 1 }).bought, 0); // un punto in meno: niente
   // spende davvero di più del prezzo normale
   const one = U.autoBuy({ ...s, points: 1000 }); let paid = 1000 - one.state.points, normal = 0;
   for (const [id, l] of Object.entries(one.state.lv)) if (id !== 'botUnlock') for (let i = 0; i < l; i++) normal += U.cost(id, i, s);
@@ -238,10 +238,9 @@ test('bot compratore: la priorità viene prima, aspetta se costa troppo, poi tor
   assert.equal(U.autoBuy({ ...s0, points: cIntel }).state.lv.botIntel, 1); // senza lista: il meno costoso
 });
 
-test('bot compratore: online paga il prezzo normale, offline il triplo', () => {
+test('bot compratore: paga sempre il prezzo normale', () => {
   const s = { points: 0, lv: { botUnlock: 1 }, plv: { pBuyer: 1 } };
   const c = U.cost('botSpeed', 0, s);
-  assert.equal(U.autoBuy({ ...s, points: c }, false).state.lv.botSpeed, 1);
-  assert.equal(U.autoBuy({ ...s, points: c }, true).bought, 0);
-  assert.equal(U.autoBuy({ ...s, points: c * 3 }).state.lv.botSpeed, 1); // di default (offline) il triplo
+  assert.equal(U.autoBuy({ ...s, points: c }).state.lv.botSpeed, 1);
+  assert.equal(U.autoBuy({ ...s, points: c - 1 }).bought, 0);
 });

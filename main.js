@@ -1340,7 +1340,7 @@
     if ((buyT += dt) >= 5) { // Bot compratore in modalità "sempre": compra anche mentre si gioca
       buyT = 0;
       if (S.settings.buyer !== 'off' && T.plvl(S, 'pBuyer') && !G.tutStep(S)) {
-        const r = T.autoBuy(S, false); // mentre si gioca: prezzo normale
+        const r = T.autoBuy(S);
         if (r.bought) { S = G.sync(r.state); applySize(); lastKey = null; refreshLive(true); $('msg').textContent = tr('awayBought').replace('{n}', r.bought); msgTimer = 4; sfx('buy'); save(); }
       }
     }

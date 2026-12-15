@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.19.2', date: '2026-12-15', notes: {
+      en: ['Auto-buyer: it now always pays the normal shop price, online and offline.'],
+      it: ['Bot compratore: ora paga sempre il prezzo normale del negozio, sia online che offline.'],
+      es: ['Bot comprador: ahora siempre paga el precio normal de la tienda, con o sin conexión.'],
+      fr: ['Bot acheteur : il paie maintenant toujours le prix normal de la boutique, en ligne comme hors ligne.'],
+      de: ['Kauf-Bot: Er zahlt jetzt immer den normalen Shop-Preis, online wie offline.'] } },
     { v: '1.19.1', date: '2026-12-15', notes: {
       en: ['Auto-buyer: while you play it now pays the normal shop price; only offline purchases cost 3×. The priority list shows the normal price.'],
       it: ['Bot compratore: mentre giochi paga il prezzo normale del negozio; solo gli acquisti offline costano il triplo. La lista di priorità mostra il prezzo normale.'],

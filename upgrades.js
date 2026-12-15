@@ -91,9 +91,9 @@
   // Compra prima gli upgrade della lista di priorità (settings.buyPrio, in ordine): se il primo acquistabile costa troppo, aspetta di
   // averne i punti. Finita la lista (o senza lista) sceglie sempre il più economico tra quelli acquistabili.
   // Restituisce il nuovo stato e quanti upgrade ha comprato.
-  const AUTOBUY_MARKUP = 3;
-  function autoBuy(s, offline = true) { // offline: paga il triplo (AUTOBUY_MARKUP); mentre si gioca paga il prezzo normale
-    const mk = offline ? AUTOBUY_MARKUP : 1;
+  const AUTOBUY_MARKUP = 1; // il bot paga come il giocatore (1 = prezzo normale)
+  function autoBuy(s) { // paga sempre il prezzo normale del negozio, online e offline
+    const mk = AUTOBUY_MARKUP;
     if (!plvl(s, 'pBuyer')) return { state: s, bought: 0 };
     const prio = ((s.settings && s.settings.buyPrio) || []).filter((id) => find(id));
     let cur = s, bought = 0;
