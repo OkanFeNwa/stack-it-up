@@ -85,6 +85,26 @@
     return Math.floor(s.rate * Math.min(sec, OFFLINE_CAP) * OFFLINE_RATE);
   }
 
+  // Bot compratore (nodo pBuyer): mentre si è offline compra gli upgrade del negozio (non quelli del prestigio) pagandoli AUTOBUY_MARKUP volte il prezzo.
+  // Sceglie sempre il più economico tra quelli acquistabili. Restituisce il nuovo stato e quanti upgrade ha comprato.
+  const AUTOBUY_MARKUP = 3;
+  function autoBuy(s) {
+    if (!plvl(s, 'pBuyer')) return { state: s, bought: 0 };
+    let cur = s, bought = 0;
+    for (let i = 0; i < 500; i++) {
+      let best = null;
+      for (const id of shopView(cur).visible) {
+        const u = find(id), l = lvl(cur, id);
+        if (!u || l >= u.max || (u.requires && !lvl(cur, u.requires))) continue;
+        const c = cost(id, l, cur) * AUTOBUY_MARKUP;
+        if (c <= cur.points && (!best || c < best.c)) best = { id, l, c };
+      }
+      if (!best) break;
+      cur = { ...cur, points: cur.points - best.c, lv: { ...cur.lv, [best.id]: best.l + 1 } }; bought++;
+    }
+    return { state: cur, bought };
+  }
+
   // 1 linea = 10; 4 linee = 160 (cresce col quadrato).
   const scoreMult = (s) => (1 + 0.5 * lvl(s, 'blockValue')) * (1 + 0.25 * lvl(s, 'lineMult')) * globalMult(s);
   const scoreForClear = (s, lines) => Math.round(lines * lines * 10 * scoreMult(s));
@@ -139,7 +159,8 @@
     { id: 'pLaser', baseCost: 1, growth: 1, max: 1, req: [['pBomb', 1], ['pIncome', 2]] },
     { id: 'pRain', baseCost: 1, growth: 1, max: 1, req: [['pGold', 1], ['pIncome', 3]] },
     { id: 'pChain', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
-  ];  // totale per completare l'albero: 20 PP
+    { id: 'pBuyer', baseCost: 2, growth: 1, max: 1, req: [['pIncome', 1]] }, // offline il bot compra gli upgrade da solo, a prezzo maggiorato
+  ];  // totale per completare l'albero: 22 PP
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
   const PRESTIGE_K = 3;
@@ -200,7 +221,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { AUTOBUY_MARKUP, autoBuy, OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

@@ -153,9 +153,9 @@ test('le abilità del prestigio si cumulano: ripartono a ogni rinascita e valgon
   assert.ok(U.prestigeMissing({ plv: { pBot: 1, pTurbo: 1, pCost: 6 } }, 'pChain').some(([id]) => id === 'pBomb')); // la Catena richiede la Bomba
 });
 
-test('albero: completarlo costa 20 PP', () => {
+test('albero: completarlo costa 22 PP', () => {
   const total = U.PRESTIGE.reduce((t, u) => { let c = 0; for (let l = 0; l < u.max; l++) c += U.prestigeCost(u.id, l); return t + c; }, 0);
-  assert.equal(total, 20);
+  assert.equal(total, 22);
 });
 
 test('guadagno offline: serve l\'upgrade e il bot acceso; 0,5 punti per ogni punto di ritmo; massimo 8 ore', () => {
@@ -178,4 +178,21 @@ test('guadagno offline: l\'upgrade compare nel negozio dopo la tappa giusta e la
   assert.ok(!U.shopView({ ...st, lv: { botUnlock: 1 } }).visible.includes('offline'));
   const r = U.prestige({ ...V.newState(), earned: 1e12, rate: 500, lv: { botUnlock: 1 } });
   assert.equal(r.rate, 0);
+});
+
+test('bot compratore: serve il nodo, compra il più economico a prezzo triplo e mai upgrade del prestigio', () => {
+  const U = require('../upgrades.js');
+  const base = { points: 100000, lv: { botUnlock: 1 }, plv: {} };
+  assert.equal(U.autoBuy(base).bought, 0); // senza il nodo non fa nulla
+  const s = { ...base, plv: { pBot: 1, pIncome: 1, pBuyer: 1 } };
+  const r = U.autoBuy(s);
+  assert.ok(r.bought > 0 && r.state.points >= 0 && r.state.points < s.points);
+  assert.deepEqual(r.state.plv, s.plv);
+  const first = U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * 3 }); // solo botSpeed (30) costa abbastanza
+  assert.equal(first.bought, 1); assert.equal(first.state.lv.botSpeed, 1); assert.equal(first.state.points, 0);
+  assert.equal(U.autoBuy({ ...s, points: U.cost('botSpeed', 0, s) * 3 - 1 }).bought, 0); // un punto in meno: niente
+  // spende davvero di più del prezzo normale
+  const one = U.autoBuy({ ...s, points: 1000 }); let paid = 1000 - one.state.points, normal = 0;
+  for (const [id, l] of Object.entries(one.state.lv)) if (id !== 'botUnlock') for (let i = 0; i < l; i++) normal += U.cost(id, i, s);
+  assert.equal(paid, normal * U.AUTOBUY_MARKUP);
 });

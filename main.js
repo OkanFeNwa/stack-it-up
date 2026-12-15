@@ -553,7 +553,7 @@
     box.append(card);
   }
   // Albero: nodi in griglia (colonna, riga), linee dai requisiti; il nodo scelto mostra costo e requisiti sotto.
-  const PR_POS = { pBot: [2, 2], pStart: [2, 1], pFast: [2, 0], pIncome: [1, 2], pCost: [1, 3], pCost2: [0, 3], pBomb: [3, 1], pAuto: [4, 0], pLaser: [4, 1], pGold: [3, 3], pRain: [4, 3], pTurbo: [3, 4], pChain: [4, 4] };
+  const PR_POS = { pBot: [2, 2], pStart: [2, 1], pFast: [2, 0], pIncome: [1, 2], pCost: [1, 3], pCost2: [0, 3], pBuyer: [0, 2], pBomb: [3, 1], pAuto: [4, 0], pLaser: [4, 1], pGold: [3, 3], pRain: [4, 3], pTurbo: [3, 4], pChain: [4, 4] };
   const PR_W = 62, PR_H = 70;
   let prSel = 'pBot';
   function prestigeTree() {
@@ -711,6 +711,8 @@
     if (msg.ok) setTimeout(() => { if (!$('mascot').hidden) $('bubbleOk').focus({ preventScroll: true }); }, 700);
   }
   $('mascotBody').onclick = () => { if (curMsg && curMsg.id === 'shop') { setBubble(); showBubble(9); } };
+  // il messaggio sul bot ("accumula N punti") si chiude subito cliccando fuori dalla mascotte
+  document.addEventListener('pointerdown', (e) => { if (curMsg && curMsg.id === 'shop' && !$('mascot').hidden && !$('mascot').contains(e.target)) { clearTimeout(bubbleTimer); $('mascot').classList.add('quiet'); } });
   $('mdim').onclick = () => { const b = $('mascot'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); $('bubbleOk').focus(); };
   $('bubbleOk').onclick = () => {
     if (curMsg && curMsg.pages && mascotPage < curMsg.pages - 1) { mascotPage++; setBubble(); $('bubbleText').style.animation = 'none'; void $('bubbleText').offsetWidth; $('bubbleText').style.animation = 'fadeIn .3s'; return; } // pagina successiva
@@ -776,7 +778,7 @@
     sel.value = S.lang;
   }
   function openHome() { homeOpen = true; document.body.classList.add('inhome'); $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
-  function closeHome() { homeOpen = false; awayN = 0; $('homeAway').hidden = true; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
+  function closeHome() { homeOpen = false; awayN = 0; awayBuy = 0; $('homeAway').hidden = true; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }
   function openSettings() { showTab('general'); $('pHome').hidden = homeOpen; setOpen = true; $('settings').hidden = false; buildStatic(); renderHint(); }
   function closeSettings() { rebind = null; askReset(false); setOpen = false; $('settings').hidden = true; save(); renderHint(); last = performance.now(); }
   $('playBtn').onclick = closeHome;
@@ -1121,15 +1123,18 @@
   let last = performance.now(), saveT = 0, uiT = 0;
   // ---------- guadagno offline ----------
   // Col bot acceso e l'upgrade comprato, a gioco chiuso o con la scheda in background si guadagna 0,8 volte il ritmo normale.
-  let rateT = 0, rateFrom = S.earned, awayN = 0, offlinePending = true;
+  let rateT = 0, rateFrom = S.earned, awayN = 0, awayBuy = 0, offlinePending = true;
   function sampleRate() { // ritmo reale (punti/s): media mobile sul gioco attivo
     const inst = Math.max(0, S.earned - rateFrom) / rateT;
     S.rate = S.rate > 0 ? S.rate * 0.8 + inst * 0.2 : inst; rateT = 0; rateFrom = S.earned;
   }
-  const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN));
+  const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN)) + (awayBuy ? ' ' + tr('awayBought').replace('{n}', awayBuy) : '');
   function grantOffline(sec) {
     const gain = T.offlineGain(S, sec); if (!gain) return;
-    S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1); save();
+    S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1);
+    const buy = T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
+    if (buy.bought) { S = G.sync(buy.state); applySize(); lastKey = null; refreshLive(true); }
+    save();
     if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
   }
   // All'apertura: chi ha un account aspetta la prima sincronizzazione (il salvataggio più recente può essere online).

@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.4.0', date: '2026-12-15', notes: {
+      en: ['New prestige node “Auto-buyer”: while you are offline the bot buys shop upgrades for you, paying 3× the price. It needs the Offline earnings upgrade.', 'The mascot’s “reach N points” message now closes instantly when you click outside it.'],
+      it: ['Nuovo nodo del prestigio “Bot compratore”: mentre sei offline il bot compra gli upgrade del negozio per te, pagandoli il triplo. Serve l’upgrade Guadagno offline.', 'Il messaggio della mascotte “raggiungi N punti” ora si chiude subito cliccando fuori.'],
+      es: ['Nuevo nodo de prestigio “Bot comprador”: mientras estás sin conexión el bot compra mejoras de la tienda por ti, pagando el triple. Requiere la mejora Ganancias sin conexión.', 'El mensaje de la mascota “alcanza N puntos” ahora se cierra al instante al hacer clic fuera.'],
+      fr: ['Nouveau nœud de prestige « Bot acheteur » : hors ligne, le bot achète des améliorations de la boutique à ta place, en payant le triple. Nécessite l’amélioration Gains hors ligne.', 'Le message de la mascotte « atteins N points » se ferme maintenant instantanément en cliquant à côté.'],
+      de: ['Neuer Prestige-Knoten „Kauf-Bot“: Wenn du offline bist, kauft der Bot Shop-Upgrades für dich und zahlt den dreifachen Preis. Benötigt das Upgrade Offline-Gewinn.', 'Die Maskottchen-Nachricht „erreiche N Punkte“ schließt sich jetzt sofort, wenn du daneben klickst.'] } },
     { v: '1.3.0', date: '2026-12-15', notes: {
       en: ['New achievements: 27 goals to reach, with a pop-up when you unlock one. They give no bonus, just bragging rights.', 'New statistics: total points, lines, time played, rebirths and more. Find both on the start screen and in Settings → Info.', 'Achievements and statistics are saved with your account.'],
       it: ['Nuovi obiettivi: 27 traguardi da raggiungere, con un avviso quando ne sblocchi uno. Non danno bonus, solo soddisfazione.', 'Nuove statistiche: punti totali, righe, tempo di gioco, rinascite e altro. Le trovi nella schermata iniziale e in Impostazioni → Info.', 'Obiettivi e statistiche vengono salvati insieme al tuo account.'],
