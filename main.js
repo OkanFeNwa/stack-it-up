@@ -25,7 +25,7 @@
   const dims = () => ({ w: 10 + lv('boardW'), h: 20 + lv('boardH') }); // si parte dal Tetris classico 10x20
   let board, piece, queue = [], fall = 0, msgTimer = 0;
   let botAcc = 0, cd = { skillBomb: 0, skillGold: 0, skillTurbo: 0, skillLaser: 0, skillRain: 0 }, autoT = 0, turbo = 0;
-  let homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false, lbOpen = false;
+  let chLabel = '', homeOpen = true, setOpen = false, treeOpen = false, loginOpen = false, clOpen = false, achOpen = false, lbOpen = false;
   const paused = () => homeOpen || setOpen || loginOpen || treeOpen || mascotBlocks() || G.tutStep(S) === 'done'; // a fine tutorial il gioco aspetta il "Si gioca!"
   // la mascotte, quando ha un messaggio con OK, ferma il gioco e prende il centro della scena
   let curMsg = null, curKey = null, mascotLeaving = false;
@@ -785,7 +785,7 @@
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost; $('setGest').checked = S.settings.gestures !== false;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
     $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
-    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); labelBtn($('homeLb'), 'list', tr('lbTitle')); $('infoLb').textContent = $('lbTitle').textContent = tr('lbTitle'); $('lbClose').textContent = tr('back'); if (lbOpen) renderLb(); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
+    $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); labelBtn($('homeLb'), 'list', tr('lbTitle')); labelHomeCh(); $('infoLb').textContent = $('lbTitle').textContent = tr('lbTitle'); $('lbClose').textContent = tr('back'); if (lbOpen) renderLb(); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
   }
   function buildAll() { buildStatic(); buildControls(); buildShop(); buildSkills(); renderHint(); }
 
@@ -1158,12 +1158,16 @@
   }
   function openAch() { achOpen = true; buildAch(); $('ach').hidden = false; $('achBody').scrollTop = 0; }
   function closeAch() { achOpen = false; $('ach').hidden = true; last = performance.now(); }
+  function chReady() { return ['day', 'week'].some((w) => { const c = T.chGet(S, w); return c && !c.got && T.chDone(S, c); }); }
+  function labelHomeCh() { const t = tr('tabCh') + (chReady() ? ' ●' : ''); if (t === chLabel) return; chLabel = t; labelBtn($('homeCh'), 'star', t); }
+  $('homeCh').onclick = () => { achTab = 'ch'; openAch(); };
   $('homeAch').onclick = $('infoAch').onclick = openAch; $('achClose').onclick = closeAch;
   // controlla ogni mezzo secondo: registra i nuovi obiettivi e li annuncia (più d'uno insieme = un solo avviso)
   let achTimer = 0, achChk = 0, chRef = 0; const chNotified = new Set();
   function toastMsg(text) { const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(text)); t.hidden = false; clearTimeout(achTimer); achTimer = setTimeout(() => { t.hidden = true; }, 4000); }
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
+    labelHomeCh();
     const nc = T.chEnsure(S, Date.now()); if (nc) { S.ch = nc; save(); chNotified.clear(); if (achOpen) buildAch(); }
     for (const w of ['day', 'week']) { const c = T.chGet(S, w); if (c && !c.got && T.chDone(S, c) && !chNotified.has(w)) { chNotified.add(w); toastMsg(tr('chDone')); sfx('buy'); if (achOpen) buildAch(); } }
     if (achOpen && achTab === 'ch' && (chRef += 1) >= 4) { chRef = 0; buildAch(); } // aggiorna la barra mentre la finestra è aperta

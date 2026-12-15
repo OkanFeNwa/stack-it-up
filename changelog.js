@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.22.0', date: '2026-12-15', notes: {
+      en: ['Challenges button on the home screen, with a dot when a reward is ready to claim.'],
+      it: ['Pulsante «Sfide» nella home, con un pallino quando c\'è un premio da riscuotere.'],
+      es: ['Botón «Retos» en la pantalla de inicio, con un punto cuando hay un premio por cobrar.'],
+      fr: ['Bouton « Défis » sur l\'écran d\'accueil, avec un point quand une récompense est à récupérer.'],
+      de: ['Schaltfläche „Aufgaben“ auf dem Startbildschirm, mit einem Punkt, wenn eine Belohnung bereitliegt.'] } },
     { v: '1.21.0', date: '2026-12-15', notes: {
       en: ['Challenges: a new tab next to Statistics and Achievements. One challenge a day and one a week (clear lines, earn points, play, use the bomb or skills, field events). Complete it to claim a small reward in points, based on your pace. You can change each challenge once per period.'],
       it: ['Sfide: una nuova scheda accanto a Statistiche e Obiettivi. Una sfida al giorno e una alla settimana (completare righe, guadagnare punti, giocare, usare la bomba o le abilità, eventi sul campo). Completandola si riscuote un piccolo premio in punti, in proporzione al tuo ritmo. Ogni sfida si può cambiare una volta per periodo.'],
