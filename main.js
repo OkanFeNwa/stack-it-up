@@ -1093,7 +1093,7 @@
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
     const o = T.achRemember(S); if (o) S.st = o;
-    const fi = T.trackFirst(S); if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade
+    const fi = localStorage.getItem('stackitup-tm') === '1' ? T.trackFirst(S) : null; if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade
     const f = T.achFresh(S, T.PRESTIGE); if (!f.length) return;
     S.ach = S.ach || {}; const now = Date.now(); for (const id of f) S.ach[id] = now;
     const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(f.length === 1 ? tr('achUnlocked').replace('{n}', achName(f[0])) : tr('achMany').replace('{n}', f.length)));
@@ -1117,6 +1117,7 @@
   }
   function setTm(on) {
     tmOn = on; try { localStorage.setItem(TM_KEY, on ? '1' : '0'); } catch (e) {}
+    if (!on && S.st && S.st.first) { const { first, ...rest } = S.st; S.st = rest; save(); } // senza consenso non si conserva nemmeno la cronologia degli acquisti
     if (on) pushTm(0); else CL.tmRemove(tmId()).catch(() => {}); // revocato: si cancella quanto era stato inviato
     $('setTm').checked = on;
   }
@@ -1261,9 +1262,11 @@
     const inst = Math.max(0, S.earned - rateFrom) / rateT;
     S.rate = S.rate > 0 ? S.rate * 0.8 + inst * 0.2 : inst; rateT = 0; rateFrom = S.earned;
   }
-  const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN)) + (awayBuy ? ' ' + tr('awayBought').replace('{n}', awayBuy) : '');
+  let awayCap = 0; // ore del limite offline, se il tempo lontano lo ha superato
+  const awayText = () => tr('awayGain').replace('{n}', T.fmt(awayN)) + (awayCap ? ' ' + tr('awayCap').replace('{h}', awayCap) : '') + (awayBuy ? ' ' + tr('awayBought').replace('{n}', awayBuy) : '');
   function grantOffline(sec) {
     const gain = T.offlineGain(S, sec); if (!gain) return;
+    awayCap = sec > T.offlineCap(S) + 60 ? Math.round(T.offlineCap(S) / 3600) : 0;
     S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1);
     const buy = (S.settings.buyer || 'offline') === 'off' ? { bought: 0 } : T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
     if (buy.bought) { S = G.sync(buy.state); applySize(); lastKey = null; refreshLive(true); }

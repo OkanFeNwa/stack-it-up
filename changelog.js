@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.14.0', date: '2026-12-15', notes: {
+      en: ['Welcome-back message now tells you when you were away longer than the offline limit, and how to raise it.', 'Without telemetry consent, nothing about your purchases is recorded; turning it off also erases the purchase history kept so far.', 'Leaderboard is for players with an account only.'],
+      it: ['Il messaggio di bentornato ora avvisa quando sei stato via più del limite offline e come alzarlo.', 'Senza il consenso ai dati anonimi non si registra nulla sui tuoi acquisti; disattivarlo cancella anche la cronologia degli acquisti conservata finora.', 'La classifica è riservata ai giocatori con un account.'],
+      es: ['El mensaje de bienvenida ahora avisa cuando estuviste fuera más del límite offline y cómo subirlo.', 'Sin consentimiento de datos anónimos no se registra nada de tus compras; desactivarlo borra también el historial guardado.', 'La clasificación es solo para jugadores con cuenta.'],
+      fr: ['Le message de bienvenue indique maintenant quand tu es resté absent plus longtemps que la limite hors ligne et comment l\'augmenter.', 'Sans consentement aux données anonymes, rien n\'est enregistré sur tes achats ; le désactiver efface aussi l\'historique conservé.', 'Le classement est réservé aux joueurs avec un compte.'],
+      de: ['Die Willkommen-zurück-Meldung sagt jetzt, wenn du länger als das Offline-Limit weg warst, und wie man es erhöht.', 'Ohne Zustimmung zu anonymen Daten wird nichts über deine Käufe gespeichert; Ausschalten löscht auch den bisherigen Kaufverlauf.', 'Die Bestenliste ist nur für Spieler mit Konto.'] } },
     { v: '1.13.0', date: '2026-12-15', notes: {
       en: ['Optional anonymous game data (asked once, off until you accept): which upgrades you own, progress and settings, to help balance the game. No name, no email, no account link. You can turn it off any time in Settings → Data, which also deletes what was sent.'],
       it: ['Dati di gioco anonimi facoltativi (chiesti una volta, disattivi finché non accetti): quali potenziamenti hai, progressi e impostazioni, per aiutare a bilanciare il gioco. Nessun nome, nessuna email, nessun legame con l\'account. Puoi disattivarli in qualsiasi momento in Impostazioni → Dati, e quelli già inviati vengono cancellati.'],
