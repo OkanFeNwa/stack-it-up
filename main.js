@@ -758,19 +758,21 @@
 
   // ---------- menu: pagina iniziale e impostazioni ----------
   const langs = Object.keys(T.STRINGS);
+  const LANG_NAMES = { en: 'English', it: 'Italiano', es: 'Español', fr: 'Français', de: 'Deutsch' };
   for (const sel of [$('lang')]) {
-    for (const l of langs) { const o = el('option', '', l.toUpperCase()); o.value = l; sel.append(o); }
+    for (const l of langs) { const o = el('option', '', LANG_NAMES[l] || l.toUpperCase()); o.value = l; sel.append(o); }
     sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
   }
-  // lingua scelta già dalla schermata iniziale (per chi non legge quella rilevata dal browser)
-  const LANG_NAMES = { en: 'English', it: 'Italiano', es: 'Español', fr: 'Français', de: 'Deutsch' };
+  // lingua scelta già dalla schermata iniziale, con un menù a tendina (si crea una volta sola: non si chiude se la pagina si ridisegna)
   function buildHomeLang() {
-    const box = $('homeLang'); box.replaceChildren();
-    for (const l of langs) {
-      const b = el('button', l === S.lang ? 'on' : '', LANG_NAMES[l] || l.toUpperCase()); b.lang = l; b.setAttribute('aria-pressed', l === S.lang);
-      b.onclick = () => { if (S.lang === l) return; S.lang = l; save(); buildAll(); curKey = null; renderMascot(); };
-      box.append(b);
+    let sel = $('homeLangSel');
+    if (!sel) {
+      sel = el('select'); sel.id = 'homeLangSel';
+      for (const l of langs) { const o = el('option', '', LANG_NAMES[l] || l.toUpperCase()); o.value = l; sel.append(o); }
+      sel.onchange = () => { S.lang = sel.value; save(); buildAll(); curKey = null; renderMascot(); };
+      $('homeLang').append(sel);
     }
+    sel.value = S.lang;
   }
   function openHome() { homeOpen = true; document.body.classList.add('inhome'); $('home').hidden = false; buildStatic(); renderHint(); curKey = null; renderMascot(); }
   function closeHome() { homeOpen = false; awayN = 0; $('homeAway').hidden = true; document.body.classList.remove('inhome'); $('home').hidden = true; renderHint(); last = performance.now(); curKey = null; renderMascot(); }

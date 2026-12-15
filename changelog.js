@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.2.0', date: '2026-12-15', notes: {
+      en: ['The language selector is now a drop-down menu, on the start screen and in Settings.'],
+      it: ['Il selettore della lingua ora è un menù a tendina, nella schermata iniziale e nelle impostazioni.'],
+      es: ['El selector de idioma ahora es un menú desplegable, en la pantalla de inicio y en Ajustes.'],
+      fr: ['Le sélecteur de langue est maintenant un menu déroulant, sur l’écran d’accueil et dans les paramètres.'],
+      de: ['Die Sprachauswahl ist jetzt ein Dropdown-Menü, auf dem Startbildschirm und in den Einstellungen.'] } },
     { v: '1.1.0', date: '2026-12-12', notes: {
       en: ['New changelog: you can find it in Settings → Info and on the start screen.', 'New version numbering: game.patch.balance.'],
       it: ['Nuovo registro delle novità: lo trovi in Impostazioni → Info e nella schermata iniziale.', 'Nuovo schema delle versioni: gioco.patch.bilanciamento.'],
