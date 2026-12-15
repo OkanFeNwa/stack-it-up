@@ -1064,24 +1064,41 @@
     return s ? s.replace('{n}', big) : tr('achD_' + a.id);
   };
   const NUMERIC = ['lines', 'earned', 'time', 'prestiges', 'best', 'bombs', 'skills', 'away'];
+  let achTab = 'stats';
   function buildAch() {
     const body = $('achBody'); body.replaceChildren();
-    const L = (k) => T.achLife(S, k), st = [['stEarned', T.fmt(L('earned'))], ['stLines', T.fmt(L('lines'))], ['stTime', fmtTime(L('time'))], ['stReb', S.prestiges || 0],
-      ['stBest', (S.st && S.st.best) || 0], ['stPieces', T.fmt(S.pieces || 0)], ['stBombs', T.fmt((S.st && S.st.bombs) || 0)], ['stSkills', T.fmt((S.st && S.st.skills) || 0)]];
-    const grid = el('div'); grid.id = 'stats';
-    for (const [k, v] of st) { const d = el('div'); d.append(el('span', '', tr(k)), el('b', '', String(v))); grid.append(d); }
-    body.append(el('h3', '', tr('statsTitle')), grid, el('h3', '', tr('achTitle')));
-    let got = 0;
-    for (const a of T.ACHIEVEMENTS) {
-      const at = S.ach && S.ach[a.id], r = el('div', 'ar ' + (at ? 'got' : 'lock')); if (at) got++;
-      const ic = el('div', 'ic'); ic.append(T.icon(at ? 'trophy' : 'lock', 16));
-      const tx = el('div', 'tx'); tx.append(el('div', 'nm', T.achName(a, S.lang)), el('div', 'ds', achDesc(a)));
-      if (at) tx.append(el('div', 'pt', new Date(at).toLocaleDateString(S.lang, { day: 'numeric', month: 'short', year: 'numeric' })));
-      else if (NUMERIC.includes(a.kind)) {
-        const v = Math.min(a.goal, T.achValue(S, a, T.PRESTIGE)), pg = el('div', 'pg'), bar = el('i'); bar.style.width = (100 * v / a.goal) + '%'; pg.append(bar);
-        tx.append(pg, el('div', 'pt', tr('achProg').replace('{v}', a.kind === 'time' ? fmtTime(v) : T.fmt(v)).replace('{n}', a.kind === 'time' ? fmtTime(a.goal) : T.fmt(a.goal))));
+    const L = (k) => T.achLife(S, k), N = (k) => T.fmt((S.st && S.st[k]) || 0);
+    let got = 0; for (const a of T.ACHIEVEMENTS) if (S.ach && S.ach[a.id]) got++;
+    const tabs = $('achTabs'); tabs.replaceChildren(...[['stats', 'tabStats'], ['ach', 'tabAch']].map(([id, k]) => {
+      const b = el('button', id === achTab ? 'on' : '', tr(k) + (id === 'ach' ? ' ' + got + '/' + T.ACHIEVEMENTS.length : '')); b.onclick = () => { achTab = id; buildAch(); $('achBody').scrollTop = 0; }; return b;
+    }));
+    if (achTab === 'stats') {
+      const groups = [
+        ['stRunH', [['stRunEarned', T.fmt(S.earned || 0)], ['stRunTime', fmtTime(S.time || 0)], ['stPieces', T.fmt(S.pieces || 0)], ['stRate', T.fmt(Math.round(S.rate || 0)) + '/s']]],
+        ['stTotH', [['stEarned', T.fmt(L('earned'))], ['stLines', T.fmt(L('lines'))], ['stTime', fmtTime(L('time'))], ['stReb', S.prestiges || 0], ['stPP', T.fmt(S.ppTotal || 0)], ['stBest', (S.st && S.st.best) || 0]]],
+        ['stActH', [['stBombs', N('bombs')], ['stSkills', N('skills')], ['stEvents', N('events')], ['stAway', N('away')]]],
+      ];
+      for (const [h, rows] of groups) {
+        const grid = el('div', 'stg'); for (const [k, v] of rows) { const d = el('div'); d.append(el('span', '', tr(k)), el('b', '', String(v))); grid.append(d); }
+        body.append(el('h3', '', tr(h)), grid);
       }
-      r.append(ic, tx); body.append(r);
+    } else {
+      const prog = (a) => NUMERIC.includes(a.kind) ? Math.min(1, T.achValue(S, a, T.PRESTIGE) / a.goal) : -1;
+      const todo = T.ACHIEVEMENTS.filter((a) => !(S.ach && S.ach[a.id])).sort((x, y) => prog(y) - prog(x));
+      const done = T.ACHIEVEMENTS.filter((a) => S.ach && S.ach[a.id]).sort((x, y) => S.ach[y.id] - S.ach[x.id]);
+      const row = (a) => {
+        const at = S.ach && S.ach[a.id], r = el('div', 'ar ' + (at ? 'got' : 'lock'));
+        const ic = el('div', 'ic'); ic.append(T.icon(at ? 'trophy' : 'lock', 16));
+        const tx = el('div', 'tx'); tx.append(el('div', 'nm', T.achName(a, S.lang)), el('div', 'ds', achDesc(a)));
+        if (at) tx.append(el('div', 'pt', new Date(at).toLocaleDateString(S.lang, { day: 'numeric', month: 'short', year: 'numeric' })));
+        else if (NUMERIC.includes(a.kind)) {
+          const v = Math.min(a.goal, T.achValue(S, a, T.PRESTIGE)), pg = el('div', 'pg'), bar = el('i'); bar.style.width = (100 * v / a.goal) + '%'; pg.append(bar);
+          tx.append(pg, el('div', 'pt', tr('achProg').replace('{v}', a.kind === 'time' ? fmtTime(v) : T.fmt(v)).replace('{n}', a.kind === 'time' ? fmtTime(a.goal) : T.fmt(a.goal))));
+        }
+        r.append(ic, tx); return r;
+      };
+      if (todo.length) body.append(el('h3', '', tr('achTodo') + ' (' + todo.length + ')'), ...todo.map(row));
+      if (done.length) body.append(el('h3', '', tr('achDoneH') + ' (' + done.length + ')'), ...done.map(row));
     }
     $('achCount').textContent = tr('achCount').replace('{a}', got).replace('{b}', T.ACHIEVEMENTS.length);
   }

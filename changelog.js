@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.16.0', date: '2026-12-15', notes: {
+      en: ['Statistics and achievements are now two tabs. Statistics are grouped into This run, All time and Actions, with new figures (points per second, prestige points, field events). Achievements show those still to unlock first, closest to completion on top.'],
+      it: ['Statistiche e obiettivi ora sono due schede. Le statistiche sono divise in Questa partita, In totale e Azioni, con dati nuovi (punti al secondo, punti prestigio, eventi sul campo). Negli obiettivi compaiono prima quelli da sbloccare, i più vicini in cima.'],
+      es: ['Estadísticas y logros ahora son dos pestañas. Las estadísticas se agrupan en Esta partida, En total y Acciones, con datos nuevos (puntos por segundo, puntos de prestigio, eventos del campo). Los logros muestran primero los pendientes, los más cercanos arriba.'],
+      fr: ['Statistiques et succès sont maintenant deux onglets. Les statistiques sont regroupées en Cette partie, Au total et Actions, avec de nouvelles données (points par seconde, points de prestige, événements du terrain). Les succès à débloquer passent en premier, les plus proches en haut.'],
+      de: ['Statistiken und Erfolge sind jetzt zwei Reiter. Die Statistiken sind in Diese Runde, Gesamt und Aktionen gegliedert, mit neuen Werten (Punkte pro Sekunde, Prestigepunkte, Feldereignisse). Bei den Erfolgen stehen die offenen zuerst, die nächsten oben.'] } },
     { v: '1.15.0', date: '2026-12-15', notes: {
       en: ['Purchase history stays on your device; it is sent only if you turn on anonymous data, and turning it off never deletes it locally.'],
       it: ['La cronologia degli acquisti resta sul tuo dispositivo; viene inviata solo se attivi i dati anonimi, e disattivarli non la cancella in locale.'],
