@@ -1093,7 +1093,7 @@
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
     const o = T.achRemember(S); if (o) S.st = o;
-    const fi = localStorage.getItem('stackitup-tm') === '1' ? T.trackFirst(S) : null; if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade
+    const fi = T.trackFirst(S); if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade (resta sul dispositivo; parte solo col consenso)
     const f = T.achFresh(S, T.PRESTIGE); if (!f.length) return;
     S.ach = S.ach || {}; const now = Date.now(); for (const id of f) S.ach[id] = now;
     const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(f.length === 1 ? tr('achUnlocked').replace('{n}', achName(f[0])) : tr('achMany').replace('{n}', f.length)));
@@ -1117,7 +1117,6 @@
   }
   function setTm(on) {
     tmOn = on; try { localStorage.setItem(TM_KEY, on ? '1' : '0'); } catch (e) {}
-    if (!on && S.st && S.st.first) { const { first, ...rest } = S.st; S.st = rest; save(); } // senza consenso non si conserva nemmeno la cronologia degli acquisti
     if (on) pushTm(0); else CL.tmRemove(tmId()).catch(() => {}); // revocato: si cancella quanto era stato inviato
     $('setTm').checked = on;
   }

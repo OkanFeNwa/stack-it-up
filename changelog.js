@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.15.0', date: '2026-12-15', notes: {
+      en: ['Purchase history stays on your device; it is sent only if you turn on anonymous data, and turning it off never deletes it locally.'],
+      it: ['La cronologia degli acquisti resta sul tuo dispositivo; viene inviata solo se attivi i dati anonimi, e disattivarli non la cancella in locale.'],
+      es: ['El historial de compras se queda en tu dispositivo; solo se envía si activas los datos anónimos, y desactivarlos no lo borra en local.'],
+      fr: ['L\'historique des achats reste sur ton appareil ; il n\'est envoyé que si tu actives les données anonymes, et les désactiver ne l\'efface pas en local.'],
+      de: ['Der Kaufverlauf bleibt auf deinem Gerät; er wird nur gesendet, wenn du anonyme Daten aktivierst, und Ausschalten löscht ihn lokal nicht.'] } },
     { v: '1.14.0', date: '2026-12-15', notes: {
       en: ['Welcome-back message now tells you when you were away longer than the offline limit, and how to raise it.', 'Without telemetry consent, nothing about your purchases is recorded; turning it off also erases the purchase history kept so far.', 'Leaderboard is for players with an account only.'],
       it: ['Il messaggio di bentornato ora avvisa quando sei stato via più del limite offline e come alzarlo.', 'Senza il consenso ai dati anonimi non si registra nulla sui tuoi acquisti; disattivarlo cancella anche la cronologia degli acquisti conservata finora.', 'La classifica è riservata ai giocatori con un account.'],
