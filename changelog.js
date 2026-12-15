@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.17.0', date: '2026-12-15', notes: {
+      en: ['Auto-buyer priority: in Settings → General you can pick which upgrades the bot buys first, and in what order. If the next one is too expensive it saves up for it; when the list is done (or empty) it goes back to buying the cheapest.'],
+      it: ['Priorità del bot compratore: in Impostazioni → Generale puoi scegliere quali upgrade compra per primi e in che ordine. Se il prossimo costa troppo, mette da parte i punti; finita la lista (o se è vuota) torna a comprare il meno costoso.'],
+      es: ['Prioridad del bot comprador: en Ajustes → General puedes elegir qué mejoras compra primero y en qué orden. Si la siguiente es muy cara, ahorra para ella; al terminar la lista (o si está vacía) vuelve a comprar la más barata.'],
+      fr: ['Priorité du bot acheteur : dans Réglages → Général tu peux choisir quelles améliorations il achète en premier et dans quel ordre. Si la suivante est trop chère, il économise ; quand la liste est finie (ou vide), il rachète la moins chère.'],
+      de: ['Priorität des Kauf-Bots: unter Einstellungen → Allgemein kannst du wählen, welche Upgrades er zuerst und in welcher Reihenfolge kauft. Ist das nächste zu teuer, spart er darauf; ist die Liste fertig (oder leer), kauft er wieder das Günstigste.'] } },
     { v: '1.16.0', date: '2026-12-15', notes: {
       en: ['Statistics and achievements are now two tabs. Statistics are grouped into This run, All time and Actions, with new figures (points per second, prestige points, field events). Achievements show those still to unlock first, closest to completion on top.'],
       it: ['Statistiche e obiettivi ora sono due schede. Le statistiche sono divise in Questa partita, In totale e Azioni, con dati nuovi (punti al secondo, punti prestigio, eventi sul campo). Negli obiettivi compaiono prima quelli da sbloccare, i più vicini in cima.'],

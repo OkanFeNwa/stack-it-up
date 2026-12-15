@@ -224,3 +224,16 @@ test('limite offline: 8 ore, +4 a livello del nodo Orizzonte; nerf di valore blo
   assert.equal(U.offlineGain(b, 30 * 3600), Math.floor(10 * 8 * 3600 * 0.5));
   assert.equal(U.scoreForClear({ lv: { blockValue: 10, lineMult: 10 }, plv: {} }, 1), Math.round(10 * (1 + 3) * (1 + 1.5)));
 });
+
+test('bot compratore: la priorità viene prima, aspetta se costa troppo, poi torna al meno costoso', () => {
+  const s0 = { points: 0, lv: { botUnlock: 1, botSpeed: 3 }, plv: { pBuyer: 1 }, settings: {} }; // botIntel è visibile da botSpeed 3
+  const cIntel = U.cost('botIntel', 0, s0) * U.AUTOBUY_MARKUP, cSpeed = U.cost('botSpeed', 3, s0) * U.AUTOBUY_MARKUP;
+  assert.ok(cSpeed > cIntel); // botIntel è il meno costoso, botSpeed quello in priorità
+  const pr = { ...s0, settings: { buyPrio: ['botSpeed'] } };
+  assert.equal(U.autoBuy({ ...pr, points: cIntel }).bought, 0); // botIntel costa meno, ma si aspetta botSpeed
+  const b = U.autoBuy({ ...pr, points: cSpeed }); assert.equal(b.state.lv.botSpeed, 4); assert.equal(b.state.points, 0);
+  const c = U.autoBuy({ ...pr, lv: { ...pr.lv, botSpeed: 50 }, points: cIntel }); // priorità esaurita: meno costoso
+  assert.equal(c.state.lv.botIntel, 1);
+  assert.equal(U.autoBuy({ ...pr, settings: { buyPrio: ['nonEsiste'] }, points: cIntel }).state.lv.botIntel, 1); // id sconosciuti ignorati
+  assert.equal(U.autoBuy({ ...s0, points: cIntel }).state.lv.botIntel, 1); // senza lista: il meno costoso
+});

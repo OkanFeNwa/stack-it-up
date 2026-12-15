@@ -773,7 +773,7 @@
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
     $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
-    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('setTmL').textContent = tr('setTm'); $('setTmD').textContent = tr('setTmD'); $('setTm').checked = tmOn; $('cnTitle').textContent = tr('cnTitle'); $('cnBody').textContent = tr('cnBody'); $('cnYes').textContent = tr('cnYes'); $('cnNo').textContent = tr('cnNo'); $('buyerRow').hidden = !T.plvl(S, 'pBuyer');
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('setTmL').textContent = tr('setTm'); $('setTmD').textContent = tr('setTmD'); $('setTm').checked = tmOn; $('cnTitle').textContent = tr('cnTitle'); $('cnBody').textContent = tr('cnBody'); $('cnYes').textContent = tr('cnYes'); $('cnNo').textContent = tr('cnNo'); $('buyerRow').hidden = $('prioRow').hidden = !T.plvl(S, 'pBuyer'); $('prioL').textContent = tr('prioL'); $('prioTitle').textContent = tr('prioTitle'); $('prioClose').textContent = tr('back'); prioLabel(); if (prioOpen) buildPrio();
     $('setBuyer').replaceChildren(...[['off', 'buyerOff'], ['offline', 'buyerOffline'], ['always', 'buyerAlways']].map(([v, k]) => { const o = el('option', '', tr(k)); o.value = v; return o;})); $('setBuyer').value = S.settings.buyer || 'offline';
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
@@ -852,6 +852,29 @@
   $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
   $('setBuyer').onchange = (e) => { S.settings.buyer = e.target.value; save(); };
+  // priorità del bot compratore: lista ordinata di upgrade da comprare per primi (vedi T.autoBuy)
+  let prioOpen = false;
+  const prioList = () => (S.settings.buyPrio = (S.settings.buyPrio || []).filter((id) => T.UPGRADES.some((u) => u.id === id)));
+  function buildPrio() {
+    const body = $('prioBody'), list = prioList(), upN = (id) => tr('up_' + id); body.replaceChildren();
+    const setL = (l) => { S.settings.buyPrio = l; save(); buildPrio(); };
+    body.append(el('p', 'hint', tr('prioHint')), el('h3', '', tr('prioList') + (list.length ? ' (' + list.length + ')' : '')));
+    if (!list.length) body.append(el('p', 'hint', tr('prioEmpty')));
+    list.forEach((id, i) => {
+      const r = el('div', 'pr'), mv = (d) => { const l = list.slice(); [l[i], l[i + d]] = [l[i + d], l[i]]; setL(l); };
+      const up = el('button', '', '↑'), dn = el('button', '', '↓'), rm = el('button', '', '✕');
+      up.disabled = i === 0; dn.disabled = i === list.length - 1; up.onclick = () => mv(-1); dn.onclick = () => mv(1); rm.onclick = () => setL(list.filter((x) => x !== id));
+      r.append(el('span', 'n', String(i + 1)), el('span', 'nm', upN(id)), up, dn, rm); body.append(r);
+    });
+    body.append(el('h3', '', tr('prioAdd')));
+    const chips = el('div', 'chips');
+    for (const u of T.UPGRADES) if (!list.includes(u.id)) { const b = el('button', '', upN(u.id)); b.onclick = () => setL([...list, u.id]); chips.append(b); }
+    body.append(chips);
+  }
+  const prioLabel = () => { const n = prioList().length; $('prioBtn').textContent = n ? tr('prioBtnN').replace('{n}', n) : tr('prioBtnNone'); };
+  function openPrio() { prioOpen = true; buildPrio(); $('prio').hidden = false; $('prioBody').scrollTop = 0; }
+  function closePrio() { prioOpen = false; $('prio').hidden = true; prioLabel(); }
+  $('prioBtn').onclick = openPrio; $('prioClose').onclick = closePrio;
   $('setGest').onchange = (e) => { S.settings.gestures = e.target.checked; };
 
   function applyState() {
@@ -1212,6 +1235,7 @@
     }
     if (treeOpen) { if (k === 'escape') { closeTree(); e.preventDefault(); } return; }
     if (k === 'p' || k === 'escape') { // P / Esc: il menu di pausa è il menu delle impostazioni
+      if (prioOpen) { closePrio(); e.preventDefault(); return; }
       if (lbOpen) { closeLb(); e.preventDefault(); return; }
       if (achOpen) { closeAch(); e.preventDefault(); return; }
       if (clOpen) { closeChangelog(); e.preventDefault(); return; }

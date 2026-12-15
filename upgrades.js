@@ -88,17 +88,21 @@
   }
 
   // Bot compratore (nodo pBuyer): mentre si è offline compra gli upgrade del negozio (non quelli del prestigio) pagandoli AUTOBUY_MARKUP volte il prezzo.
-  // Sceglie sempre il più economico tra quelli acquistabili. Restituisce il nuovo stato e quanti upgrade ha comprato.
+  // Compra prima gli upgrade della lista di priorità (settings.buyPrio, in ordine): se il primo acquistabile costa troppo, aspetta di
+  // averne i punti. Finita la lista (o senza lista) sceglie sempre il più economico tra quelli acquistabili.
+  // Restituisce il nuovo stato e quanti upgrade ha comprato.
   const AUTOBUY_MARKUP = 3;
   function autoBuy(s) {
     if (!plvl(s, 'pBuyer')) return { state: s, bought: 0 };
+    const prio = ((s.settings && s.settings.buyPrio) || []).filter((id) => find(id));
     let cur = s, bought = 0;
     for (let i = 0; i < 500; i++) {
-      let best = null;
-      for (const id of shopView(cur).visible) {
-        const u = find(id), l = lvl(cur, id);
-        if (!u || l >= u.max || (u.requires && !lvl(cur, u.requires))) continue;
-        const c = cost(id, l, cur) * AUTOBUY_MARKUP;
+      const vis = shopView(cur).visible, can = (id) => { const u = find(id), l = lvl(cur, id); return !!u && vis.includes(id) && l < u.max && !(u.requires && !lvl(cur, u.requires)); };
+      let best = null, wait = false;
+      for (const id of prio) if (can(id)) { const l = lvl(cur, id), c = cost(id, l, cur) * AUTOBUY_MARKUP; if (c <= cur.points) best = { id, l, c }; else wait = true; break; }
+      if (!best && !wait) for (const id of vis) {
+        if (!can(id)) continue;
+        const l = lvl(cur, id), c = cost(id, l, cur) * AUTOBUY_MARKUP;
         if (c <= cur.points && (!best || c < best.c)) best = { id, l, c };
       }
       if (!best) break;
