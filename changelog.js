@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.21.0', date: '2026-12-15', notes: {
+      en: ['Challenges: a new tab next to Statistics and Achievements. One challenge a day and one a week (clear lines, earn points, play, use the bomb or skills, field events). Complete it to claim a small reward in points, based on your pace. You can change each challenge once per period.'],
+      it: ['Sfide: una nuova scheda accanto a Statistiche e Obiettivi. Una sfida al giorno e una alla settimana (completare righe, guadagnare punti, giocare, usare la bomba o le abilità, eventi sul campo). Completandola si riscuote un piccolo premio in punti, in proporzione al tuo ritmo. Ogni sfida si può cambiare una volta per periodo.'],
+      es: ['Retos: una nueva pestaña junto a Estadísticas y Logros. Un reto al día y uno a la semana (completar líneas, ganar puntos, jugar, usar la bomba o habilidades, eventos del campo). Al completarlo se cobra un pequeño premio en puntos, según tu ritmo. Cada reto se puede cambiar una vez por periodo.'],
+      fr: ['Défis : un nouvel onglet à côté de Statistiques et Succès. Un défi par jour et un par semaine (compléter des lignes, gagner des points, jouer, utiliser la bombe ou les capacités, événements du terrain). Une fois accompli, tu récupères une petite récompense en points, selon ton rythme. Chaque défi peut être changé une fois par période.'],
+      de: ['Aufgaben: ein neuer Reiter neben Statistiken und Erfolgen. Eine Aufgabe pro Tag und eine pro Woche (Reihen leeren, Punkte verdienen, spielen, Bombe oder Fähigkeiten nutzen, Feldereignisse). Wer sie schafft, holt eine kleine Belohnung in Punkten ab, passend zum eigenen Tempo. Jede Aufgabe kann pro Zeitraum einmal gewechselt werden.'] } },
     { v: '1.20.0', date: '2026-12-15', notes: {
       en: ['The prestige tree can now be opened any time from the Prestige tab ("Skill tree" button, showing the prestige points left to spend), not only right after a rebirth.'],
       it: ['L\'albero del prestigio ora si può aprire in qualsiasi momento dalla scheda Prestigio (pulsante «Albero abilità», con i punti prestigio da spendere), non solo subito dopo una rinascita.'],

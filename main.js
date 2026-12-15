@@ -1099,14 +1099,34 @@
   };
   const NUMERIC = ['lines', 'earned', 'time', 'prestiges', 'best', 'bombs', 'skills', 'away'];
   let achTab = 'stats';
+  // sfide: una al giorno e una alla settimana, cambiabili una volta per periodo; il premio sono pochi punti
+  const chText = (c) => tr('chD_' + c.k).replace('{n}', c.k === 'time' ? Math.round(c.goal / 60) : T.fmt(c.goal));
+  function buildCh(body) {
+    for (const w of ['day', 'week']) {
+      const c = T.chGet(S, w); if (!c) continue;
+      const card = el('div', 'chc' + (c.got ? ' got' : '')), pr = T.chProgress(S, c), dn = pr >= c.goal;
+      const pg = el('div', 'pg'), bar = el('i'); bar.style.width = (100 * pr / c.goal) + '%'; pg.append(bar);
+      card.append(el('div', 'nm', tr(w === 'day' ? 'chDay' : 'chWeek')), el('div', 'ds', chText(c)), pg,
+        el('div', 'rw', (c.k === 'time' ? fmtTime(pr) + ' / ' + fmtTime(c.goal) : T.fmt(pr) + ' / ' + T.fmt(c.goal)) + ' · ' + tr('chReward').replace('{n}', T.fmt(T.chReward(S, w)))));
+      const bt = el('div', 'bt');
+      if (c.got) bt.append(el('small', '', tr('chGot') + ' · ' + tr(w === 'day' ? 'chNextD' : 'chNextW')));
+      else {
+        if (dn) { const b = el('button', 'primary', tr('chClaim')); b.onclick = () => { const r = T.chClaim(S, w); if (!r) return; S = G.sync(r.state); sfx('buy'); save(); lastKey = null; refreshLive(true); buildAch(); }; bt.append(b); }
+        else { const b = el('button', '', tr('chReroll')); b.disabled = c.rr; b.onclick = () => { const r = T.chReroll(S, w); if (!r) return; S = G.sync(r); chNotified.delete(w); save(); buildAch(); }; bt.append(b); if (c.rr) bt.append(el('small', '', tr('chRerolled'))); }
+      }
+      card.append(bt); body.append(card);
+    }
+    body.append(el('p', 'hint', tr('chHint')));
+  }
   function buildAch() {
     const body = $('achBody'); body.replaceChildren();
     const L = (k) => T.achLife(S, k), N = (k) => T.fmt((S.st && S.st[k]) || 0);
     let got = 0; for (const a of T.ACHIEVEMENTS) if (S.ach && S.ach[a.id]) got++;
-    const tabs = $('achTabs'); tabs.replaceChildren(...[['stats', 'tabStats'], ['ach', 'tabAch']].map(([id, k]) => {
-      const b = el('button', id === achTab ? 'on' : '', tr(k) + (id === 'ach' ? ' ' + got + '/' + T.ACHIEVEMENTS.length : '')); b.onclick = () => { achTab = id; buildAch(); $('achBody').scrollTop = 0; }; return b;
+    const tabs = $('achTabs'); tabs.replaceChildren(...[['stats', 'tabStats'], ['ach', 'tabAch'], ['ch', 'tabCh']].map(([id, k]) => {
+      const b = el('button', id === achTab ? 'on' : '', tr(k) + (id === 'ach' ? ' ' + got + '/' + T.ACHIEVEMENTS.length : '') + (id === 'ch' && ['day', 'week'].some((w) => { const c = T.chGet(S, w); return c && !c.got && T.chDone(S, c); }) ? ' ●' : '')); b.onclick = () => { achTab = id; buildAch(); $('achBody').scrollTop = 0; }; return b;
     }));
-    if (achTab === 'stats') {
+    if (achTab === 'ch') buildCh(body);
+    else if (achTab === 'stats') {
       const groups = [
         ['stRunH', [['stRunEarned', T.fmt(S.earned || 0)], ['stRunTime', fmtTime(S.time || 0)], ['stPieces', T.fmt(S.pieces || 0)], ['stRate', T.fmt(Math.round(S.rate || 0)) + '/s']]],
         ['stTotH', [['stEarned', T.fmt(L('earned'))], ['stLines', T.fmt(L('lines'))], ['stTime', fmtTime(L('time'))], ['stReb', S.prestiges || 0], ['stPP', T.fmt(S.ppTotal || 0)], ['stBest', (S.st && S.st.best) || 0]]],
@@ -1140,9 +1160,13 @@
   function closeAch() { achOpen = false; $('ach').hidden = true; last = performance.now(); }
   $('homeAch').onclick = $('infoAch').onclick = openAch; $('achClose').onclick = closeAch;
   // controlla ogni mezzo secondo: registra i nuovi obiettivi e li annuncia (più d'uno insieme = un solo avviso)
-  let achTimer = 0, achChk = 0;
+  let achTimer = 0, achChk = 0, chRef = 0; const chNotified = new Set();
+  function toastMsg(text) { const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(text)); t.hidden = false; clearTimeout(achTimer); achTimer = setTimeout(() => { t.hidden = true; }, 4000); }
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
+    const nc = T.chEnsure(S, Date.now()); if (nc) { S.ch = nc; save(); chNotified.clear(); if (achOpen) buildAch(); }
+    for (const w of ['day', 'week']) { const c = T.chGet(S, w); if (c && !c.got && T.chDone(S, c) && !chNotified.has(w)) { chNotified.add(w); toastMsg(tr('chDone')); sfx('buy'); if (achOpen) buildAch(); } }
+    if (achOpen && achTab === 'ch' && (chRef += 1) >= 4) { chRef = 0; buildAch(); } // aggiorna la barra mentre la finestra è aperta
     const o = T.achRemember(S); if (o) S.st = o;
     const fi = T.trackFirst(S); if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade (resta sul dispositivo; parte solo col consenso)
     const f = T.achFresh(S, T.PRESTIGE); if (!f.length) return;

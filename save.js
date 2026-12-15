@@ -9,7 +9,7 @@
     points: 0, earned: 0, lines: 0, time: 0, pieces: 0, seen: 0, rate: 0, // seen = ultimo salvataggio (ms), rate = punti/secondo medi: servono al guadagno offline
     lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
-    ach: {}, st: {}, elv: {}, // elv = livelli dei potenziamenti infiniti del prestigio
+    ach: {}, st: {}, elv: {}, ch: null, // ch = sfida del giorno e della settimana (challenges.js) // elv = livelli dei potenziamenti infiniti del prestigio
      // obiettivi sbloccati (id → data) e statistiche a vita
     pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
     settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, gestures: true, buyer: 'on', // buyer: bot compratore 'on' (sempre, online e offline) | 'off'
