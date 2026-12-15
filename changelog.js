@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.19.0', date: '2026-12-15', notes: {
+      en: ['Auto-buyer priority list now shows, for each upgrade, what is going on: the price the bot pays (3× the shop price) and how much is missing, ready to buy, already at max or not unlocked yet. The bot waits for the first buyable upgrade in the list, so a missing price is what keeps it from buying.'],
+      it: ['La lista di priorità del bot compratore ora mostra per ogni upgrade cosa sta succedendo: il prezzo che paga il bot (3× quello del negozio) e quanto manca, se è pronto all\'acquisto, già al massimo o non ancora sbloccato. Il bot aspetta il primo upgrade acquistabile della lista, quindi a bloccarlo è proprio il prezzo che manca.'],
+      es: ['La lista de prioridad del bot comprador ahora muestra qué pasa con cada mejora: el precio que paga el bot (3× el de la tienda) y cuánto falta, si está lista para comprar, ya al máximo o aún sin desbloquear. El bot espera a la primera mejora comprable de la lista, así que lo que le impide comprar es el precio que falta.'],
+      fr: ['La liste de priorité du bot acheteur indique maintenant pour chaque amélioration ce qui se passe : le prix payé par le bot (3× celui de la boutique) et ce qui manque, si elle est prête à l\'achat, déjà au maximum ou pas encore débloquée. Le bot attend la première amélioration achetable de la liste : c\'est donc le prix manquant qui le bloque.'],
+      de: ['Die Prioritätsliste des Kauf-Bots zeigt jetzt für jedes Upgrade, was los ist: den Preis, den der Bot zahlt (3× Shop-Preis) und wie viel fehlt, ob es kaufbereit, schon am Maximum oder noch nicht freigeschaltet ist. Der Bot wartet auf das erste kaufbare Upgrade der Liste, der fehlende Preis hält ihn also auf.'] } },
     { v: '1.18.0', date: '2026-12-15', notes: {
       en: ['The auto-buyer now works all the time, online and offline. You can switch it off with the new "Auto-buyer active" switch in the Bot upgrades, just like the bot itself. The old Settings option is gone (the priority list is still there).'],
       it: ['Il bot compratore ora lavora sempre, sia online che offline. Si spegne con il nuovo interruttore «Bot compratore attivo» tra i potenziamenti del Bot, come il bot stesso. La vecchia opzione nelle Impostazioni non c\'è più (resta la lista di priorità).'],

@@ -858,6 +858,13 @@
   // priorità del bot compratore: lista ordinata di upgrade da comprare per primi (vedi T.autoBuy)
   let prioOpen = false;
   const prioList = () => (S.settings.buyPrio = (S.settings.buyPrio || []).filter((id) => T.UPGRADES.some((u) => u.id === id)));
+  function prioState(id) { // a che punto è un upgrade in lista: il bot lo paga il triplo del prezzo mostrato nel negozio
+    const u = T.UPGRADES.find((x) => x.id === id), l = T.lvl(S, id);
+    if (l >= u.max) return tr('prioMax');
+    if (!T.shopView(S).visible.includes(id) || (u.requires && !T.lvl(S, u.requires))) return tr('prioLocked');
+    const c = T.cost(id, l, S) * T.AUTOBUY_MARKUP;
+    return c <= S.points ? tr('prioReady') : tr('prioNeed').replace('{c}', T.fmt(c)).replace('{m}', T.fmt(c - S.points));
+  }
   function buildPrio() {
     const body = $('prioBody'), list = prioList(), upN = (id) => tr('up_' + id); body.replaceChildren();
     const setL = (l) => { S.settings.buyPrio = l; save(); buildPrio(); };
@@ -867,7 +874,7 @@
       const r = el('div', 'pr'), mv = (d) => { const l = list.slice(); [l[i], l[i + d]] = [l[i + d], l[i]]; setL(l); };
       const up = el('button', '', '↑'), dn = el('button', '', '↓'), rm = el('button', '', '✕');
       up.disabled = i === 0; dn.disabled = i === list.length - 1; up.onclick = () => mv(-1); dn.onclick = () => mv(1); rm.onclick = () => setL(list.filter((x) => x !== id));
-      r.append(el('span', 'n', String(i + 1)), el('span', 'nm', upN(id)), up, dn, rm); body.append(r);
+      const nm = el('span', 'nm', upN(id)); nm.append(el('small', '', prioState(id))); r.append(el('span', 'n', String(i + 1)), nm, up, dn, rm); body.append(r);
     });
     body.append(el('h3', '', tr('prioAdd')));
     const chips = el('div', 'chips');
