@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.8.0', date: '2026-12-15', notes: {
+      en: ['Touch gestures on the field: drag to move the piece, drag down to lower it, tap to rotate, flick down to drop. You can turn them off in Settings.'],
+      it: ['Gesti sul campo: trascina per spostare il pezzo, trascina in basso per farlo scendere, tocca per ruotare, scatta verso il basso per farlo cadere. Si possono disattivare nelle impostazioni.'],
+      es: ['Gestos táctiles en el campo: arrastra para mover la pieza, arrastra hacia abajo para bajarla, toca para girar y desliza rápido hacia abajo para soltarla. Se pueden desactivar en Ajustes.'],
+      fr: ['Gestes tactiles sur le terrain : glisse pour déplacer la pièce, glisse vers le bas pour la descendre, touche pour la tourner, balaie vite vers le bas pour la faire tomber. Désactivables dans les paramètres.'],
+      de: ['Touch-Gesten auf dem Feld: Ziehen verschiebt das Teil, nach unten ziehen senkt es, Tippen dreht, schnelles Wischen nach unten lässt es fallen. In den Einstellungen abschaltbar.'] } },
     { v: '1.7.0', date: '2026-12-15', notes: {
       en: ['New look: a dark neon theme with cyan and violet glows, a glowing frame around the field and a new start screen.'],
       it: ['Nuovo aspetto: tema scuro neon con bagliori ciano e viola, cornice luminosa attorno al campo e nuova schermata iniziale.'],

@@ -748,10 +748,10 @@
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
     $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
-    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost');
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures');
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
-    $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost;
+    $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost; $('setGest').checked = S.settings.gestures !== false;
     $('lang').value = S.lang; buildHomeLang(); renderAcct();
     $('infoName').textContent = tr('title') + ' · ' + tr('infoVersion'); $('infoVer').textContent = 'v' + T.VERSION; $('infoCheck').textContent = tr('infoCheck'); $('infoNews').textContent = $('clTitle').textContent = tr('clTitle'); $('clClose').textContent = tr('back');
     $('homeVer').textContent = 'v' + T.VERSION + ' · ' + tr('clTitle'); labelBtn($('homeAch'), 'trophy', tr('achTitle')); $('homeInstall').textContent = tr('installApp'); showInstall(); $('infoAch').textContent = $('achTitle').textContent = tr('achTitle'); $('achClose').textContent = tr('back'); if (achOpen) buildAch(); if (clOpen) buildChangelog(); if (updVer) showUpd();
@@ -825,6 +825,7 @@
   for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.tab);
   $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
+  $('setGest').onchange = (e) => { S.settings.gestures = e.target.checked; };
 
   function applyState() {
     board = null; piece = null; queue = []; plan = null; lineOn = false; botAcc = 0; turbo = 0;
@@ -1130,6 +1131,31 @@
     });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // Gesti sul campo (solo touch/penna): trascina per spostare, trascina in basso per scendere, tocca per ruotare, scatto verso il basso per la caduta rapida.
+  { let g = null;
+    const cellPx = () => cv.getBoundingClientRect().width / board.w;
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || S.settings.gestures === false || paused() || botOn()) return;
+      e.preventDefault(); unlockAudio(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), mx: 0, my: 0, moved: false };
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const c = cellPx(), dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) g.moved = true;
+      for (; dx - g.mx * c > c * 0.9; g.mx++) doAction('right');
+      for (; g.mx * c - dx > c * 0.9; g.mx--) doAction('left');
+      for (; dy - g.my * c > c * 0.9 && dy > Math.abs(dx); g.my++) doAction('soft'); // verso il basso solo se il gesto è soprattutto verticale
+    });
+    const end = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0, dt = performance.now() - g.t0, c = cellPx(); const was = g; g = null;
+      if (e.type === 'pointercancel') return;
+      if (!was.moved && dt < 350) doAction('rotate');
+      else if (dy > c * 3 && dy > Math.abs(dx) * 1.5 && dt < 260) doAction('hard'); // scatto rapido in basso
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   }
   const syncTouch = () => { $('touch').hidden = homeOpen || botOn(); document.body.classList.toggle('tb', !$('touch').hidden); };
 

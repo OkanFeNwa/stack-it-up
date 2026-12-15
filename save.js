@@ -11,7 +11,7 @@
     tut: 0, mascot: 0, flags: {},
     ach: {}, st: {}, // obiettivi sbloccati (id → data) e statistiche a vita
     pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
-    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, keys: copyKeys() },
+    settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, gestures: true, keys: copyKeys() },
   });
   // Riempie i campi mancanti (salvataggi vecchi o importati) con i valori di default.
   const hydrate = (s) => {
