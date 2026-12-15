@@ -196,3 +196,21 @@ test('bot compratore: serve il nodo, compra il più economico a prezzo triplo e 
   for (const [id, l] of Object.entries(one.state.lv)) if (id !== 'botUnlock') for (let i = 0; i < l; i++) normal += U.cost(id, i, s);
   assert.equal(paid, normal * U.AUTOBUY_MARKUP);
 });
+
+test('oltre l\'albero: serve l\'albero completo; costo crescente; effetti su punti, PP e guadagno offline', () => {
+  const U = require('../upgrades.js');
+  const plv = Object.fromEntries(U.PRESTIGE.map((u) => [u.id, u.max]));
+  const open = { points: 0, pp: 100, lv: {}, plv };
+  assert.equal(U.buyEndless({ ...open, plv: {} }, 'eIncome'), null); // albero incompleto
+  assert.ok(U.endlessCost('eIncome', 5) > U.endlessCost('eIncome', 0));
+  let s = open; for (let i = 0; i < 3; i++) s = U.buyEndless(s, 'eIncome');
+  assert.equal(s.elv.eIncome, 3); assert.ok(s.pp < 100);
+  assert.ok(Math.abs(U.globalMult(s) / U.globalMult(open) - 1.24) < 1e-9);
+  assert.equal(U.buyEndless({ ...open, pp: 0 }, 'eGain'), null); // senza PP
+  const rich = { ...open, elv: { eGain: 4 }, earned: U.PRESTIGE_BASE * 4, time: 0 };
+  assert.ok(U.prestigeGain(rich) > U.prestigeGain({ ...rich, elv: {} }));
+  let o = { ...open, pp: 1e6 }; for (let i = 0; i < 25; i++) o = U.buyEndless(o, 'eOffline') || o;
+  assert.equal(o.elv.eOffline, 20); // limite
+  const base = { lv: { offline: 1, botUnlock: 1 }, rate: 100, settings: {} };
+  assert.equal(U.offlineGain({ ...base, elv: { eOffline: 20 } }, 1000), Math.floor(100 * 1000 * 0.9));
+});

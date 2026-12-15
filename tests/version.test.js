@@ -35,7 +35,7 @@ test('changelog: la voce in cima è la versione attuale, le versioni scendono e 
 
 test('changelog: il tipo di versione si ricava dalla cifra che cambia', () => {
   const C = require('../changelog.js');
-  assert.deepEqual(C.CHANGELOG.map((_, i) => C.kindOf(i)), ['patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'balance', 'game']); // 1.8.0, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.0, 1.2.0, 1.1.0, 1.0.1, 1.0.0
+  assert.deepEqual(C.CHANGELOG.map((_, i) => C.kindOf(i)), ['patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'patch', 'balance', 'game']); // 1.9.0, 1.8.0, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.0, 1.2.0, 1.1.0, 1.0.1, 1.0.0
 });
 
 test('bump: game azzera patch e bilanciamento, patch azzera il bilanciamento, balance cambia solo l\'ultima cifra', () => {

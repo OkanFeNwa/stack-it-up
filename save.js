@@ -9,7 +9,8 @@
     points: 0, earned: 0, lines: 0, time: 0, pieces: 0, seen: 0, rate: 0, // seen = ultimo salvataggio (ms), rate = punti/secondo medi: servono al guadagno offline
     lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
-    ach: {}, st: {}, // obiettivi sbloccati (id → data) e statistiche a vita
+    ach: {}, st: {}, elv: {}, // elv = livelli dei potenziamenti infiniti del prestigio
+     // obiettivi sbloccati (id → data) e statistiche a vita
     pp: 0, ppTotal: 0, prestiges: 0, plv: {}, // prestigio: punti da spendere, totali ottenuti, rinascite, upgrade permanenti
     settings: { volume: 1, music: 0.5, sfx: 1, effects: true, ghost: true, gestures: true, keys: copyKeys() },
   });
@@ -19,7 +20,7 @@
     // migrazione: vecchio default di "ruota" (Su + X) → nuovo default (Su + W), solo se non personalizzato
     const k = s.settings && s.settings.keys && s.settings.keys.rotate;
     if (k && k[0] === 'arrowup' && k[1] === 'x') s = { ...s, settings: { ...s.settings, keys: { ...s.settings.keys, rotate: ['arrowup', 'w'] } } };
-    return { ...d, ...s, lv: { ...s.lv }, plv: { ...s.plv }, ach: { ...s.ach }, st: { ...s.st }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
+    return { ...d, ...s, lv: { ...s.lv }, plv: { ...s.plv }, ach: { ...s.ach }, st: { ...s.st }, elv: { ...s.elv }, flags: { ...d.flags, ...s.flags }, settings: { ...d.settings, ...s.settings } };
   };
   const serialize = (s) => JSON.stringify({ version: 1, state: s });
 

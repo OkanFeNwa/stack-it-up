@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.9.0', date: '2026-12-15', notes: {
+      en: ['Beyond the prestige tree: once it is complete, spend PP on repeatable upgrades — Resonance (+8% points per level), Echo (+5% PP from each rebirth) and Homecoming (+2% offline earnings, up to level 20). Each level costs more than the last.'],
+      it: ['Oltre l\'albero del prestigio: una volta completato, i PP si spendono in potenziamenti ripetibili — Risonanza (+8% punti a livello), Eco (+5% PP a ogni rinascita) e Ritorno (+2% al guadagno offline, fino al livello 20). Ogni livello costa più del precedente.'],
+      es: ['Más allá del árbol de prestigio: una vez completo, gasta PP en mejoras repetibles — Resonancia (+8% de puntos por nivel), Eco (+5% de PP en cada renacimiento) y Regreso (+2% de ganancias sin conexión, hasta el nivel 20). Cada nivel cuesta más que el anterior.'],
+      fr: ['Au-delà de l’arbre de prestige : une fois complet, dépense tes PP en améliorations répétables — Résonance (+8 % de points par niveau), Écho (+5 % de PP à chaque renaissance) et Retour (+2 % de gains hors ligne, jusqu’au niveau 20). Chaque niveau coûte plus cher que le précédent.'],
+      de: ['Jenseits des Prestige-Baums: Ist er komplett, gibst du PP für wiederholbare Upgrades aus — Resonanz (+8 % Punkte pro Stufe), Echo (+5 % PP bei jeder Wiedergeburt) und Heimkehr (+2 % Offline-Gewinn, bis Stufe 20). Jede Stufe kostet mehr als die vorige.'] } },
     { v: '1.8.0', date: '2026-12-15', notes: {
       en: ['Touch gestures on the field: drag to move the piece, drag down to lower it, tap to rotate, flick down to drop. You can turn them off in Settings.'],
       it: ['Gesti sul campo: trascina per spostare il pezzo, trascina in basso per farlo scendere, tocca per ruotare, scatta verso il basso per farlo cadere. Si possono disattivare nelle impostazioni.'],

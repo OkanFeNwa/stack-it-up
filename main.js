@@ -591,6 +591,16 @@
     b.onclick = () => { const nx = T.buyPrestige(S, u.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); buildSkills(); };
     row.append(name, b);
     const out = el('div'); out.append(wrap, row);
+    if (T.treeComplete(S)) { // albero completo: potenziamenti ripetibili
+      out.append(el('h3', 'endh', tr('pr_endless')));
+      for (const e of T.ENDLESS) {
+        const l = T.elvl(S, e.id), maxed = l >= e.max, c = T.endlessCost(e.id, l), r = el('div', 'up gate'), nm = el('div', '', tr('up_' + e.id));
+        nm.append(el('small', '', tr('d_' + e.id) + ' · ' + tr('level') + ' ' + l + (e.max < Infinity ? '/' + e.max : '')));
+        const bt = el('button', '', maxed ? tr('max') : c + ' PP'); bt.disabled = maxed || (S.pp || 0) < c; bt.dataset.cost = c; bt.dataset.cur = 'pp'; bt.dataset.max = maxed ? 1 : 0;
+        bt.onclick = () => { const nx = T.buyEndless(S, e.id); if (!nx) return; S = nx; sfx('buy'); save(); renderTree(); };
+        r.append(nm, bt); out.append(r);
+      }
+    }
     return out;
   }
   // L'albero vive in una finestra sua, che si apre solo subito dopo la rinascita.

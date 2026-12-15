@@ -43,6 +43,7 @@
   const find = (id) => UPGRADES.find((u) => u.id === id);
   const lvl = (s, id) => (s.lv && s.lv[id]) || 0;
 
+  const elvl = (s, id) => (s && s.elv && s.elv[id]) || 0;
   const plvl = (s, id) => (s && s.plv && s.plv[id]) || 0;
   // Sconto permanente del prestigio: -6% (Sconto) e -4% (Sconto II) a livello, mai sotto il 50%.
   const discount = (s) => Math.max(0.5, 1 - 0.06 * plvl(s, 'pCost') - 0.04 * plvl(s, 'pCost2'));
@@ -82,7 +83,7 @@
   function offlineGain(s, sec) {
     if (!lvl(s, 'offline') || !lvl(s, 'botUnlock') || (s.settings && s.settings.bot === false)) return 0;
     if (!(sec >= OFFLINE_MIN) || !(s.rate > 0)) return 0;
-    return Math.floor(s.rate * Math.min(sec, OFFLINE_CAP) * OFFLINE_RATE);
+    return Math.floor(s.rate * Math.min(sec, OFFLINE_CAP) * (OFFLINE_RATE + 0.02 * elvl(s, 'eOffline')));
   }
 
   // Bot compratore (nodo pBuyer): mentre si è offline compra gli upgrade del negozio (non quelli del prestigio) pagandoli AUTOBUY_MARKUP volte il prezzo.
@@ -161,6 +162,21 @@
     { id: 'pChain', baseCost: 2, growth: 1, max: 1, req: [['pBomb', 1], ['pTurbo', 1], ['pCost', 2]] }, // la catena potenzia la Bomba
     { id: 'pBuyer', baseCost: 2, growth: 1, max: 1, req: [['pIncome', 1]] }, // offline il bot compra gli upgrade da solo, a prezzo maggiorato
   ];  // totale per completare l'albero: 22 PP
+  // Oltre l'albero: completato, i PP si spendono in potenziamenti ripetibili, con costo che cresce a ogni livello.
+  const ENDLESS = [
+    { id: 'eIncome', baseCost: 3, growth: 1.3, max: Infinity },  // +8% punti a livello
+    { id: 'eGain', baseCost: 4, growth: 1.35, max: Infinity },   // +5% PP a ogni rinascita, a livello
+    { id: 'eOffline', baseCost: 5, growth: 1.3, max: 20 },       // +2% al guadagno offline a livello (0,5 → 0,9)
+  ];
+  const treeComplete = (s) => PRESTIGE.every((u) => plvl(s, u.id) >= u.max);
+  const endlessCost = (id, level) => { const u = ENDLESS.find((x) => x.id === id); return Math.ceil(u.baseCost * Math.pow(u.growth, level)); };
+  function buyEndless(s, id) {
+    const u = ENDLESS.find((x) => x.id === id), l = elvl(s, id);
+    if (!u || !treeComplete(s) || l >= u.max) return null;
+    const c = endlessCost(id, l);
+    if (!((s.pp || 0) >= c)) return null;
+    return { ...s, pp: s.pp - c, elv: { ...s.elv, [id]: l + 1 } };
+  }
   const pfind = (id) => PRESTIGE.find((u) => u.id === id);
   // PP = K * radice(punti / soglia) * bonus tempo: cresce con i punti guadagnati e con le ore giocate nella partita (bonus +25% l'ora, fino a ×3).
   const PRESTIGE_K = 3;
@@ -168,8 +184,8 @@
   // La soglia sale a ogni rinascita (×PRESTIGE_GROWTH): rinascere subito, sempre al minimo, non conviene all'infinito.
   const PRESTIGE_GROWTH = 1.5;
   const prestigeBase = (s) => PRESTIGE_BASE * Math.pow(PRESTIGE_GROWTH, (s && s.prestiges) || 0);
-  const prestigeGain = (s) => ((s.earned || 0) < prestigeBase(s) ? 0 : Math.floor(PRESTIGE_K * Math.sqrt(s.earned / prestigeBase(s)) * timeBonus(s)));
-  const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.3 * plvl(s, 'pIncome')); // bonus permanente
+  const prestigeGain = (s) => ((s.earned || 0) < prestigeBase(s) ? 0 : Math.floor(PRESTIGE_K * Math.sqrt(s.earned / prestigeBase(s)) * timeBonus(s) * (1 + 0.05 * elvl(s, 'eGain'))));
+  const globalMult = (s) => (1 + 0.15 * ((s && s.ppTotal) || 0)) * (1 + 0.3 * plvl(s, 'pIncome')) * (1 + 0.08 * elvl(s, 'eIncome')); // bonus permanente
   const prestigeCost = (id, level) => Math.ceil(pfind(id).baseCost * Math.pow(pfind(id).growth, level));
   const startPoints = (s) => (plvl(s, 'pStart') ? 400 * Math.pow(5, plvl(s, 'pStart') - 1) : 0);
   const prestigeVisible = (s) => (s.ppTotal || 0) > 0 || (s.earned || 0) >= PRESTIGE_BASE * 0.05;
@@ -221,7 +237,7 @@
     return (Math.floor((n / Math.pow(1000, i)) * 10) / 10) + SUF[i];
   }
 
-  const api = { AUTOBUY_MARKUP, autoBuy, OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
+  const api = { ENDLESS, elvl, treeComplete, endlessCost, buyEndless, AUTOBUY_MARKUP, autoBuy, OFFLINE_RATE, OFFLINE_CAP, OFFLINE_MIN, offlineGain, UPGRADES, STAGES, GROUPS, PRESTIGE, PRESTIGE_BASE, PRESTIGE_K, PRESTIGE_GROWTH, prestigeBase, timeBonus, prestigeGain, globalMult, prestigeCost, prestigeVisible, prestigeMissing, buyPrestige, autoSkills, laserRows, rainRows, chainCount, prestige, startPoints, plvl, cost, buy, shopView, scoreForClear, scoreForBlocks, botLevel, bombRadius, goldBlocks, diamondChance, turboMult, skillCooldown, fmt, lvl };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();
