@@ -161,7 +161,7 @@
   }
   // ---------- eventi sul campo ----------
   // Ogni 1-2 minuti di gioco attivo capita un evento a sorpresa: Jackpot (punti ×3), Pioggia d'oro, Gelata (blocchi di ghiaccio), Raffica (bot più veloce).
-  let jackpot = 0, evT = 60 + Math.random() * 60;
+  let jackpot = 0, evT = 60 + Math.random() * 60, buyT = 0;
   const plainCells = () => { const c = []; board.cells.forEach((row, y) => row.forEach((v, x) => { if (v && v < T.GOLD) c.push([x, y]); })); return c; };
   function fireEvent() {
     const plain = plainCells(), pool = ['jackpot', 'jackpot', 'burst', 'burst']; if (plain.length >= 6) pool.push('gold', 'gold', 'gold', 'frost', 'frost');
@@ -773,7 +773,8 @@
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
     $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
-    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures');
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('buyerRow').hidden = !T.plvl(S, 'pBuyer');
+    $('setBuyer').replaceChildren(...[['off', 'buyerOff'], ['offline', 'buyerOffline'], ['always', 'buyerAlways']].map(([v, k]) => { const o = el('option', '', tr(k)); o.value = v; return o;})); $('setBuyer').value = S.settings.buyer || 'offline';
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
     $('setSound').checked = !S.muted; for (const [id, k] of VOLS) { $(id).value = S.settings[k]; $(id + 'N').value = Math.round(clamp01(S.settings[k]) * 100); } applyVolumes(); $('setFx').checked = S.settings.effects; $('setGhost').checked = S.settings.ghost; $('setGest').checked = S.settings.gestures !== false;
@@ -850,6 +851,7 @@
   for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.tab);
   $('setFx').onchange = (e) => { S.settings.effects = e.target.checked; };
   $('setGhost').onchange = (e) => { S.settings.ghost = e.target.checked; };
+  $('setBuyer').onchange = (e) => { S.settings.buyer = e.target.value; save(); };
   $('setGest').onchange = (e) => { S.settings.gestures = e.target.checked; };
 
   function applyState() {
@@ -1238,7 +1240,7 @@
   function grantOffline(sec) {
     const gain = T.offlineGain(S, sec); if (!gain) return;
     S.points += gain; S.earned += gain; rateFrom += gain; awayN = gain; stat('away', 1);
-    const buy = T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
+    const buy = (S.settings.buyer || 'offline') === 'off' ? { bought: 0 } : T.autoBuy(S); awayBuy = buy.bought; // Bot compratore: spende i punti guadagnati offline
     if (buy.bought) { S = G.sync(buy.state); applySize(); lastKey = null; refreshLive(true); }
     save();
     if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
@@ -1257,6 +1259,13 @@
     S.time = (S.time || 0) + dt; rateT += dt; if (rateT >= 10) sampleRate();
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
+    if ((buyT += dt) >= 5) { // Bot compratore in modalità "sempre": compra anche mentre si gioca
+      buyT = 0;
+      if (S.settings.buyer === 'always' && T.plvl(S, 'pBuyer') && !G.tutStep(S)) {
+        const r = T.autoBuy(S);
+        if (r.bought) { S = G.sync(r.state); applySize(); lastKey = null; refreshLive(true); $('msg').textContent = tr('awayBought').replace('{n}', r.bought); msgTimer = 4; sfx('buy'); save(); }
+      }
+    }
     jackpot = Math.max(0, jackpot - dt); $('stage').classList.toggle('jackpot', jackpot > 0);
     if (!G.tutStep(S) && S.mascot >= 4 && lv('botUnlock') > 0 && (evT -= dt) <= 0) { evT = 60 + Math.random() * 60; fireEvent(); }
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';

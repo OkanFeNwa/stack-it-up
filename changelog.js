@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.12.0', date: '2026-12-15', notes: {
+      en: ['The prestige Auto-buyer can now be switched in Settings → General: Off, Only offline (default) or Always, so it also buys while you play.'],
+      it: ['Il Bot compratore del prestigio ora si regola in Impostazioni → Generale: Spento, Solo offline (predefinito) o Sempre, così compra anche mentre giochi.'],
+      es: ['El Bot comprador del prestigio ahora se ajusta en Ajustes → General: Apagado, Solo sin conexión (por defecto) o Siempre, para que también compre mientras juegas.'],
+      fr: ['Le Bot acheteur du prestige se règle maintenant dans Paramètres → Général : Désactivé, Hors ligne seulement (par défaut) ou Toujours, pour qu’il achète aussi pendant que tu joues.'],
+      de: ['Der Prestige-Kauf-Bot lässt sich jetzt unter Einstellungen → Allgemein umschalten: Aus, Nur offline (Standard) oder Immer, damit er auch während des Spiels kauft.'] } },
     { v: '1.11.0', date: '2026-12-15', notes: {
       en: ['New online leaderboard: sign in, pick a nickname and see how you rank by total points earned. Scores come from the game itself, so it is just for fun. Find it on the start screen.', 'The prestige tree is now a clear list split into Basics, Economy, Starting skills and Offline, showing what each upgrade does and what it needs.', 'New prestige node “Horizon”: raises the offline earnings limit by 4 hours per level (up to 20 h).', 'Balance: block value now gives +30% per level (was +50%) and the line multiplier +15% per level (was +25%).'],
       it: ['Nuova classifica online: accedi, scegli un soprannome e guarda come ti piazzi per punti totali guadagnati. I punteggi arrivano dal gioco stesso, quindi è solo per divertimento. La trovi nella schermata iniziale.', 'L\'albero del prestigio ora è un elenco chiaro diviso in Base, Economia, Abilità iniziali e Offline, che mostra cosa fa ogni potenziamento e cosa serve per sbloccarlo.', 'Nuovo nodo del prestigio “Orizzonte”: alza il limite del guadagno offline di 4 ore a livello (fino a 20 ore).', 'Bilanciamento: il valore dei blocchi ora dà +30% a livello (prima +50%) e il moltiplicatore righe +15% a livello (prima +25%).'],
