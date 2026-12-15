@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Stack It Up · Statistiche</title>
+<style>
+  :root { --bg:#05030d; --panel:#0d0a1f; --line:#28215a; --fg:#eef2ff; --dim:#8a86bd; --acc:#22e5ff; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; padding:20px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:15px; margin:26px 0 8px; color:var(--acc); letter-spacing:1px; text-transform:uppercase; }
+  p, small { color:var(--dim); } button { background:#150f32; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); } th:first-child, td:first-child { text-align:left; }
+  th { color:var(--dim); font-weight:600; cursor:pointer; user-select:none; } tr:hover td { background:rgba(255,255,255,.03); }
+  .cards { display:flex; gap:10px; flex-wrap:wrap; } .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:140px; } .card b { display:block; font-size:22px; color:var(--acc); } .card span { font-size:12px; color:var(--dim); }
+  .tag { font-size:11px; padding:1px 7px; border-radius:10px; border:1px solid var(--line); margin-left:4px; } .low { color:#ffd27a; border-color:#7a5d1f; } .maxed { color:#ff9f9f; border-color:#7a3340; }
+  #err { color:#ff9f9f; } code { background:#150f32; padding:1px 6px; border-radius:6px; }
+</style></head><body>
+<h1>Statistiche di gioco</h1>
+<p>Dati anonimi dei giocatori che hanno acconsentito. Pagina riservata all'amministratore.</p>
+<div id="auth"><button id="go">Accedi con Google</button> <small id="who"></small></div>
+<p id="err"></p>
+<div id="out" hidden>
+  <div class="cards" id="cards"></div>
+  <h2>Progressione</h2><div id="prog"></div>
+  <h2>Upgrade</h2>
+  <p>«Comprato da» = giocatori che l'hanno comprato almeno una volta (su chi ha giocato 30+ minuti tra parentesi). <span class="tag low">poco usato</span> sotto il 25% dei giocatori con 30+ minuti: forse è poco utile o troppo caro (boost?). <span class="tag maxed">quasi al massimo</span> livello medio sopra il 70% del massimo: forse è troppo forte o poco interessante (nerf, o più livelli?). Sono indizi, non verdetti: guarda sempre il numero di giocatori.</p>
+  <table id="up"></table>
+</div>
+<script src="upgrades.js"></script><script src="i18n.js"></script><script src="stats.js"></script><script src="account.js"></script>
+<script>
+  const TI = window.TI, $ = (id) => document.getElementById(id), name = (id) => TI.t('it', 'up_' + id);
+  const say = (t) => { $('err').textContent = t || ''; };
+  const fmtMin = (m) => (m == null ? '–' : m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min');
+  let rows = [], sortKey = 'ownersPct', dir = -1;
+  function render() {
+    const a = TI.analyze(rows, TI), card = (b, s) => '<div class="card"><b>' + b + '</b><span>' + s + '</span></div>';
+    $('cards').innerHTML = card(a.players, 'giocatori') + card(a.seasoned, 'con 30+ minuti') + card(fmtMin(a.medianMinutes), 'tempo di gioco mediano') + card(Object.entries(a.platforms).map(([k, v]) => k + ' ' + v).join(' · ') || '–', 'dispositivi') + card(Object.entries(a.versions).map(([k, v]) => k + ' ×' + v).join(' · ') || '–', 'versioni');
+    const r = a.rebirths;
+    $('prog').innerHTML = '<table><tr><th>Rinascite</th><th>0</th><th>1</th><th>2–4</th><th>5–9</th><th>10+</th></tr><tr><td>Giocatori</td><td>' + [r.none, r.one, r.few, r.many, r.lots].join('</td><td>') + '</td></tr></table><p>Bot spento da ' + a.optedOutBot + ' · gesti touch spenti da ' + a.gestOff + ' · Bot compratore: ' + (Object.entries(a.buyerModes).map(([k, v]) => k + ' ' + v).join(', ') || '–') + '</p>';
+    const list = a.upgrades.slice().sort((x, y) => dir * ((x[sortKey] == null ? -1 : x[sortKey]) - (y[sortKey] == null ? -1 : y[sortKey])));
+    $('up').innerHTML = '<tr><th data-k="id">Upgrade</th><th data-k="ownersPct">Comprato da</th><th data-k="avgLevel">Livello medio</th><th data-k="avgPctOfMax">% del max</th><th data-k="medFirstMin">Primo acquisto (mediana)</th></tr>' +
+      list.map((u) => '<tr><td>' + name(u.id) + ' <small>' + u.kind + '</small>' + u.flags.map((f) => '<span class="tag ' + f + '">' + (f === 'low' ? 'poco usato' : 'quasi al massimo') + '</span>').join('') + '</td><td>' + u.ownersPct + '% (' + u.ownersSeasonedPct + '%)</td><td>' + u.avgLevel + (u.max ? ' / ' + u.max : '') + '</td><td>' + (u.avgPctOfMax == null ? '–' : u.avgPctOfMax + '%') + '</td><td>' + fmtMin(u.medFirstMin) + '</td></tr>').join('');
+    for (const th of $('up').querySelectorAll('th')) th.onclick = () => { const k = th.dataset.k; dir = k === sortKey ? -dir : (k === 'id' ? 1 : -1); sortKey = k; render(); };
+  }
+  async function load(u) {
+    $('who').textContent = 'uid: ' + u.uid + ' (è quello da mettere nelle regole di Firestore)'; say('');
+    try { rows = await TI.cloud.tmAll(5000); $('out').hidden = false; render(); }
+    catch (e) { $('out').hidden = true; say(e && e.code === 'permission-denied' ? 'Accesso negato dalle regole: metti il tuo uid (qui sopra) in firestore.rules al posto di SOSTITUISCI_CON_IL_TUO_UID e pubblicale.' : 'Errore: ' + (e && (e.code || e.message))); }
+  }
+  $('go').onclick = async () => { say(''); try { await TI.cloud.google(); } catch (e) { say('Accesso non riuscito.'); } };
+  TI.cloud.watch((u) => { $('go').hidden = !!u; if (u) load(u); });
+</script></body></html>

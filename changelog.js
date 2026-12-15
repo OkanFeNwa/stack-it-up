@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.13.0', date: '2026-12-15', notes: {
+      en: ['Optional anonymous game data (asked once, off until you accept): which upgrades you own, progress and settings, to help balance the game. No name, no email, no account link. You can turn it off any time in Settings → Data, which also deletes what was sent.'],
+      it: ['Dati di gioco anonimi facoltativi (chiesti una volta, disattivi finché non accetti): quali potenziamenti hai, progressi e impostazioni, per aiutare a bilanciare il gioco. Nessun nome, nessuna email, nessun legame con l\'account. Puoi disattivarli in qualsiasi momento in Impostazioni → Dati, e quelli già inviati vengono cancellati.'],
+      es: ['Datos de juego anónimos opcionales (se preguntan una vez, desactivados hasta que aceptes): qué mejoras tienes, progreso y ajustes, para ayudar a equilibrar el juego. Sin nombre, sin correo, sin vínculo con la cuenta. Puedes desactivarlos cuando quieras en Ajustes → Datos, y se borra lo ya enviado.'],
+      fr: ['Données de jeu anonymes facultatives (demandées une fois, désactivées tant que tu n\'acceptes pas) : quelles améliorations tu as, ta progression et tes réglages, pour aider à équilibrer le jeu. Pas de nom, pas d\'e-mail, aucun lien avec le compte. Tu peux les désactiver à tout moment dans Réglages → Données, ce qui supprime aussi ce qui a été envoyé.'],
+      de: ['Optionale anonyme Spieldaten (einmal gefragt, aus bis du zustimmst): welche Upgrades du hast, Fortschritt und Einstellungen, um das Spiel auszubalancieren. Kein Name, keine E-Mail, keine Verknüpfung mit dem Konto. Du kannst sie jederzeit unter Einstellungen → Daten ausschalten; bereits gesendete Daten werden gelöscht.'] } },
     { v: '1.12.0', date: '2026-12-15', notes: {
       en: ['The prestige Auto-buyer can now be switched in Settings → General: Off, Only offline (default) or Always, so it also buys while you play.'],
       it: ['Il Bot compratore del prestigio ora si regola in Impostazioni → Generale: Spento, Solo offline (predefinito) o Sempre, così compra anche mentre giochi.'],

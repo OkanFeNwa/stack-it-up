@@ -16,6 +16,21 @@ service cloud.firestore {
         && request.resource.data.state is string && request.resource.data.state.size() < 200000
         && request.resource.data.updatedAt is number && request.resource.data.base == resource.data.updatedAt;
     }
+    // Dati anonimi di gioco (con il consenso del giocatore): chiunque può scrivere o cancellare il proprio documento (nome = codice casuale
+    // lungo, non indovinabile), con forma e dimensioni controllate. Li legge solo l'amministratore: sostituisci SOSTITUISCI_CON_IL_TUO_UID
+    // con l'uid che mostra la pagina stats.html dopo l'accesso con Google.
+    match /telemetry/{id} {
+      allow create, update: if id.size() >= 20 && id.size() <= 40
+        && request.resource.data.keys().hasOnly(['v', 't', 'earned', 'reb', 'ppt', 'lines', 'pieces', 'ach', 'run', 'lv', 'plv', 'elv', 'first', 'st', 'set', 'plat', 'upd'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12
+        && request.resource.data.t is number && request.resource.data.earned is number && request.resource.data.reb is number
+        && request.resource.data.lv is map && request.resource.data.lv.size() <= 40 && request.resource.data.plv is map && request.resource.data.plv.size() <= 40
+        && request.resource.data.elv is map && request.resource.data.elv.size() <= 40 && request.resource.data.first is map && request.resource.data.first.size() <= 80
+        && request.resource.data.st is map && request.resource.data.set is map && request.resource.data.run is map
+        && request.resource.data.plat in ['mobile', 'desktop'];
+      allow delete: if true;
+      allow get, list: if request.auth != null && request.auth.uid == 'SOSTITUISCI_CON_IL_TUO_UID';
+    }
     // Classifica: la leggono tutti, ognuno scrive o cancella solo la propria riga (soprannome di 3-16 caratteri, punti e rinascite).
     match /leaderboard/{uid} {
       allow read: if true;

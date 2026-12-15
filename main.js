@@ -773,7 +773,7 @@
     labelBtn($('homeSettings'), 'settings', tr('settings'));
     $('setTitle').textContent = tr('settings'); $('setLangL').textContent = tr('language'); $('setSoundL').textContent = tr('sound');
     $('setVolL').textContent = tr('tabGeneral'); $('setMusicL').textContent = tr('music'); $('setSfxL').textContent = tr('sfxVol');
-    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('buyerRow').hidden = !T.plvl(S, 'pBuyer');
+    for (const b of $('tabs').children) b.textContent = tr('tab' + b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)); $('setFxL').textContent = tr('effects'); $('setGhostL').textContent = tr('ghost'); $('setGestL').textContent = tr('gestures'); $('setBuyerL').textContent = tr('up_pBuyer'); $('setTmL').textContent = tr('setTm'); $('setTmD').textContent = tr('setTmD'); $('setTm').checked = tmOn; $('cnTitle').textContent = tr('cnTitle'); $('cnBody').textContent = tr('cnBody'); $('cnYes').textContent = tr('cnYes'); $('cnNo').textContent = tr('cnNo'); $('buyerRow').hidden = !T.plvl(S, 'pBuyer');
     $('setBuyer').replaceChildren(...[['off', 'buyerOff'], ['offline', 'buyerOffline'], ['always', 'buyerAlways']].map(([v, k]) => { const o = el('option', '', tr(k)); o.value = v; return o;})); $('setBuyer').value = S.settings.buyer || 'offline';
     labelBtn($('export'), 'download', tr('export')); labelBtn($('import'), 'upload', tr('import'));
     labelBtn($('reset'), 'trash', tr('reset')); $('setBack').textContent = tr('back');
@@ -1093,12 +1093,37 @@
   function checkAch(dt) {
     if ((achChk += dt) < 0.5) return; achChk = 0;
     const o = T.achRemember(S); if (o) S.st = o;
+    const fi = T.trackFirst(S); if (fi) S.st = { ...S.st, first: fi }; // quando è stato comprato per la prima volta ogni upgrade
     const f = T.achFresh(S, T.PRESTIGE); if (!f.length) return;
     S.ach = S.ach || {}; const now = Date.now(); for (const id of f) S.ach[id] = now;
     const t = $('achToast'); t.replaceChildren(T.icon('trophy', 18), document.createTextNode(f.length === 1 ? tr('achUnlocked').replace('{n}', achName(f[0])) : tr('achMany').replace('{n}', f.length)));
     t.hidden = false; clearTimeout(achTimer); achTimer = setTimeout(() => { t.hidden = true; }, 4000);
     sfx('buy'); save(); if (achOpen) buildAch();
   }
+  // ---------- dati anonimi per il bilanciamento ----------
+  // Solo con il consenso (finestra alla prima apertura e interruttore in Impostazioni → Dati). Vedi docs/telemetria.md.
+  const TM_KEY = 'stackitup-tm', TID_KEY = 'stackitup-tid';
+  let tmOn = false, lastTm = 0; try { tmOn = localStorage.getItem(TM_KEY) === '1'; } catch (e) {}
+  const tmAsked = () => { try { return localStorage.getItem(TM_KEY) !== null; } catch (e) { return true; } };
+  function tmId() {
+    let id = ''; try { id = localStorage.getItem(TID_KEY) || ''; } catch (e) {}
+    if (!id) { const a = new Uint8Array(16); crypto.getRandomValues(a); id = Array.from(a, (x) => (x % 36).toString(36)).join('') + Date.now().toString(36); try { localStorage.setItem(TID_KEY, id); } catch (e) {} }
+    return id;
+  }
+  async function pushTm(minMs) {
+    if (!tmOn || Date.now() - lastTm < (minMs == null ? 300000 : minMs)) return;
+    lastTm = Date.now();
+    try { await CL.tmPush(tmId(), T.tmSnapshot(S, { version: T.VERSION, mobile: matchMedia('(pointer: coarse)').matches, now: Date.now() })); } catch (e) {}
+  }
+  function setTm(on) {
+    tmOn = on; try { localStorage.setItem(TM_KEY, on ? '1' : '0'); } catch (e) {}
+    if (on) pushTm(0); else CL.tmRemove(tmId()).catch(() => {}); // revocato: si cancella quanto era stato inviato
+    $('setTm').checked = on;
+  }
+  $('setTm').onchange = (e) => setTm(e.target.checked);
+  $('cnYes').onclick = () => { setTm(true); $('consent').hidden = true; }; $('cnNo').onclick = () => { setTm(false); $('consent').hidden = true; };
+  setTimeout(() => { if (!tmAsked()) $('consent').hidden = false; }, 1200);
+
   // ---------- classifica online ----------
   // Chi vuole partecipa con un soprannome (salvato nei dati del gioco, quindi uguale su ogni dispositivo). Ordinata per punti totali guadagnati.
   let lbRows = null, lbErr = false, lbBusy = false, lbMsg = '', lastLb = 0, lbSent = -1;
@@ -1247,7 +1272,7 @@
   }
   // All'apertura: chi ha un account aspetta la prima sincronizzazione (il salvataggio più recente può essere online).
   function settleOffline() { if (!offlinePending) return; offlinePending = false; grantOffline((Date.now() - (S.seen || Date.now())) / 1000); }
-  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pushTm(60000); } });
   // cronometro: tempo di gioco effettivo (fermo in pausa), salvato col resto
   const fmtTime = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   function frame(now) {
@@ -1293,7 +1318,7 @@
     draw(); checkAch(dt);
     uiT += dt; saveT += dt;
     if (uiT > 0.1) { uiT = 0; refreshLive(); }
-    if (saveT > 5) { saveT = 0; save(); pushSoon(); pushLb(); }
+    if (saveT > 5) { saveT = 0; save(); pushSoon(); pushLb(); pushTm(); }
     requestAnimationFrame(frame);
   }
 

@@ -52,6 +52,10 @@
       return s.docs.map((d) => ({ uid: d.id, ...d.data() }));
     },
     async lbPush(name, score, reb) { await load(); await fs.setDoc(fs.doc(db, 'leaderboard', uidNow()), { name, score, reb, updatedAt: Date.now() }); },
+    // Dati anonimi di gioco (solo con consenso): telemetry/{codice casuale}. Si possono scrivere e cancellare, non leggere (solo l'amministratore).
+    async tmPush(id, data) { await load(); await fs.setDoc(fs.doc(db, 'telemetry', id), data); },
+    async tmRemove(id) { await load(); await fs.deleteDoc(fs.doc(db, 'telemetry', id)); },
+    async tmAll(n) { await load(); const s = await fs.getDocs(fs.query(fs.collection(db, 'telemetry'), fs.limit(n))); return s.docs.map((d) => ({ id: d.id, ...d.data() })); },
     async lbRemove() { await load(); await fs.deleteDoc(fs.doc(db, 'leaderboard', uidNow())); },
   };
   window.TI = Object.assign(window.TI || {}, { cloud });
