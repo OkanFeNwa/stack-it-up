@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.6.0', date: '2026-12-15', notes: {
+      en: ['Upgrades now show their level out of the maximum, for example 2/50.'],
+      it: ['Gli upgrade ora mostrano il livello su quello massimo, per esempio 2/50.'],
+      es: ['Las mejoras ahora muestran su nivel sobre el máximo, por ejemplo 2/50.'],
+      fr: ['Les améliorations affichent maintenant leur niveau sur le maximum, par exemple 2/50.'],
+      de: ['Upgrades zeigen jetzt ihre Stufe im Verhältnis zum Maximum, zum Beispiel 2/50.'] } },
     { v: '1.5.0', date: '2026-12-15', notes: {
       en: ['Stack It Up is now an installable app: use the “Install the app” button on the start screen (on iPhone: Share → Add to Home Screen). It opens full screen and keeps working without a connection.'],
       it: ['Stack It Up ora è un’app installabile: usa il pulsante “Installa l’app” nella schermata iniziale (su iPhone: Condividi → Aggiungi alla schermata Home). Si apre a schermo intero e funziona anche senza connessione.'],

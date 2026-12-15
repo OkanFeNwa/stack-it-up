@@ -611,7 +611,7 @@
   function upRow(u) {
     const l = lv(u.id), maxed = l >= u.max, c = T.cost(u.id, l, S);
     const row = el('div', 'up'), name = el('div', '', tr('up_' + u.id));
-    if (u.max > 1) name.append(el('small', '', tr('level') + ' ' + l));
+    if (u.max > 1) name.append(el('small', '', tr('level') + ' ' + l + '/' + u.max)); // livello attuale / massimo
     const b = el('button', S.mascot === 2 && u.id === 'botUnlock' ? 'pulse' : '', maxed ? tr('max') : T.fmt(c));
     const need = u.requires && !lv(u.requires); // l'abilità va prima comprata
     b.disabled = maxed || need || S.points < c; b.dataset.cost = c; b.dataset.max = (maxed || need) ? 1 : 0;
