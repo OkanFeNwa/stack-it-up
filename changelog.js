@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.7.0', date: '2026-12-15', notes: {
+      en: ['New look: a dark neon theme with cyan and violet glows, a glowing frame around the field and a new start screen.'],
+      it: ['Nuovo aspetto: tema scuro neon con bagliori ciano e viola, cornice luminosa attorno al campo e nuova schermata iniziale.'],
+      es: ['Nuevo aspecto: tema oscuro neón con destellos cian y violeta, marco luminoso alrededor del campo y nueva pantalla de inicio.'],
+      fr: ['Nouveau look : thème sombre néon avec des lueurs cyan et violettes, un cadre lumineux autour du terrain et un nouvel écran d’accueil.'],
+      de: ['Neuer Look: dunkles Neon-Design mit cyanfarbenem und violettem Leuchten, leuchtendem Rahmen um das Spielfeld und neuem Startbildschirm.'] } },
     { v: '1.6.0', date: '2026-12-15', notes: {
       en: ['Upgrades now show their level out of the maximum, for example 2/50.'],
       it: ['Gli upgrade ora mostrano il livello su quello massimo, per esempio 2/50.'],

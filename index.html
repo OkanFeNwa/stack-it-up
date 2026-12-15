@@ -304,6 +304,43 @@
   #side.collapsed #shopTabs button.on { color:var(--dim); } #side.collapsed #shopTabs button.on::before { opacity:0; }
   #shopTabs button.alert::after { content:''; display:inline-block; vertical-align:middle; margin:-2px 0 0 7px; width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); animation:pulse 1.4s infinite; }
   @media (max-width: 899px), (pointer: coarse) { body.tb #side { bottom:calc(90px + var(--tabh)); } body.tb #shopTabs { bottom:90px; } } /* sopra i tasti touch solo quando ci sono */
+
+  /* ===== Tema Neon Viola: nero-viola profondo, accenti ciano e viola, bagliori ===== */
+  :root { --bg:#05030d; --panel:#0d0a1f; --panel2:#150f32; --line:#28215a; --fg:#eef2ff; --dim:#8a86bd; --acc:#22e5ff; --ok:#3dffa0; --glow:rgba(34,229,255,.28); --vio:#9b6bff; --mag:#ff4de6;
+    --btn:linear-gradient(135deg,#3be8ff,#7b8bff 55%,#b25cff); --neon:radial-gradient(900px 520px at 12% -8%, rgba(34,229,255,.13), transparent 60%), radial-gradient(800px 560px at 100% 8%, rgba(178,92,255,.20), transparent 60%), radial-gradient(900px 500px at 50% 112%, rgba(255,77,230,.10), transparent 60%), linear-gradient(rgba(120,140,255,.035) 1px, transparent 1px) 0 0/44px 44px, linear-gradient(90deg, rgba(120,140,255,.035) 1px, transparent 1px) 0 0/44px 44px; }
+  body { background:var(--neon), var(--bg); background-attachment:fixed; }
+  header { background:linear-gradient(180deg, rgba(21,15,50,.8), rgba(5,3,13,.55)); border-bottom:1px solid var(--line); box-shadow:0 1px 0 rgba(34,229,255,.12), 0 6px 28px rgba(0,0,0,.45); }
+  header button { background:rgba(21,15,50,.7); }
+  header button:hover:not(:disabled), button:hover:not(:disabled) { border-color:var(--acc); box-shadow:0 0 12px rgba(34,229,255,.25); }
+  button.primary, .up button:not(:disabled) { background:var(--btn); color:#04021a; border-color:transparent; box-shadow:0 2px 0 #3a2a8a, 0 4px 18px rgba(123,139,255,.35); }
+  button.primary { box-shadow:0 0 28px rgba(123,139,255,.45), 0 2px 0 #3a2a8a; }
+  .up button:active:not(:disabled) { box-shadow:0 0 0 #3a2a8a; }
+  .up button:disabled { background:transparent; box-shadow:none; }
+  .up .bar i { background:linear-gradient(90deg,#b25cff,#22e5ff); }
+  #stage { background:linear-gradient(160deg,#1c1245,#090618); border:1px solid #3a2f80; box-shadow:0 0 0 1px rgba(34,229,255,.28), 0 0 34px rgba(34,229,255,.20), 0 0 90px rgba(178,92,255,.20); }
+  canvas#cv { background:linear-gradient(180deg,#07041a,#02010a); border:1px solid #000; box-shadow:inset 0 0 40px rgba(0,0,0,.85); }
+  #nx { background:transparent; border-color:transparent; }
+  .hi .box, .skill { background:linear-gradient(180deg,var(--panel2),var(--panel)); border-color:var(--line); box-shadow:0 4px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04); }
+  .hi > small { color:var(--dim); } .hi .box b { text-shadow:0 0 18px rgba(34,229,255,.55); }
+  .skill:hover:not(:disabled) { box-shadow:0 0 18px rgba(34,229,255,.22); }
+  #shop, #side #shop { background:linear-gradient(180deg, rgba(21,15,50,.94), rgba(11,8,26,.97)); }
+  #shop h2::before { background:linear-gradient(var(--acc),var(--vio)); box-shadow:0 0 12px var(--acc); }
+  .grp { color:var(--acc); text-shadow:0 0 12px rgba(34,229,255,.35); }
+  #shopTabs { background:#0a0719; border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(0,0,0,.4); }
+  #shopTabs button:hover { background:rgba(155,107,255,.08); }
+  #home { background:var(--neon), var(--bg); }
+  .card, #home .card { background:rgba(13,10,31,.93); border-color:var(--line); box-shadow:0 22px 64px rgba(0,0,0,.65), 0 0 0 1px rgba(34,229,255,.06), 0 0 60px rgba(155,107,255,.10); }
+  #home h1 { background:linear-gradient(90deg,#22e5ff,#9b6bff 55%,#ff4de6); -webkit-background-clip:text; background-clip:text; color:transparent; font-size:40px; letter-spacing:1px; filter:drop-shadow(0 0 18px rgba(155,107,255,.45)); }
+  .overlay { background:rgba(3,2,9,.88); backdrop-filter:blur(6px); }
+  #tabs button.on { text-shadow:0 0 12px rgba(34,229,255,.55); }
+  kbd, button.kb, #touch button { background:linear-gradient(#2c2262,#1b1442); border-color:#3d3182; }
+  #touch button:active { background:#3d3182; }
+  .ptree line { stroke:#2f2870; } .ptree line.on { stroke:var(--acc); filter:drop-shadow(0 0 4px var(--acc)); }
+  .pnode { background:#100b28; border-color:#2f2870; color:#e6e9ff; } .pnode.avail { border-color:var(--acc); box-shadow:0 0 10px rgba(34,229,255,.4); }
+  .pnode.owned { background:#1d1550; border-color:var(--vio); box-shadow:0 0 12px rgba(155,107,255,.45); }
+  #hint { background:var(--panel2); } #bubble { box-shadow:0 6px 22px rgba(155,107,255,.35); }
+  #ach .ar.got .ic { background:var(--btn); border-color:transparent; } #ach .ar .pg i, #stats b { background-color:transparent; }
+  #achToast { background:#120c2c; box-shadow:0 6px 30px rgba(34,229,255,.25); }
 </style>
 </head>
 <body class="inhome">
@@ -436,18 +473,18 @@
   </div>
 </div>
 
-<script src="core.js?v=1.6.0"></script>
-<script src="bot.js?v=1.6.0"></script>
-<script src="upgrades.js?v=1.6.0"></script>
-<script src="achievements.js?v=1.6.0"></script>
-<script src="save.js?v=1.6.0"></script>
-<script src="i18n.js?v=1.6.0"></script>
-<script src="guide.js?v=1.6.0"></script>
-<script src="sync.js?v=1.6.0"></script>
-<script src="account.js?v=1.6.0"></script>
-<script src="icons.js?v=1.6.0"></script>
-<script src="version.js?v=1.6.0"></script>
-<script src="changelog.js?v=1.6.0"></script>
-<script src="main.js?v=1.6.0"></script>
+<script src="core.js?v=1.7.0"></script>
+<script src="bot.js?v=1.7.0"></script>
+<script src="upgrades.js?v=1.7.0"></script>
+<script src="achievements.js?v=1.7.0"></script>
+<script src="save.js?v=1.7.0"></script>
+<script src="i18n.js?v=1.7.0"></script>
+<script src="guide.js?v=1.7.0"></script>
+<script src="sync.js?v=1.7.0"></script>
+<script src="account.js?v=1.7.0"></script>
+<script src="icons.js?v=1.7.0"></script>
+<script src="version.js?v=1.7.0"></script>
+<script src="changelog.js?v=1.7.0"></script>
+<script src="main.js?v=1.7.0"></script>
 </body>
 </html>
