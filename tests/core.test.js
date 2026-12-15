@@ -60,3 +60,14 @@ test('clearBottom toglie le righe non vuote più in basso', () => {
   const e = C.clearBottom(C.newBoard(4, 5), 3);
   assert.equal(e.cleared, 0); assert.equal(e.mult, 1);
 });
+
+test('ghiaccio: una riga completa con ghiaccio si incrina e resta; al colpo dopo sparisce e vale il doppio', () => {
+  const C = require('../core.js');
+  const b = C.newBoard(4, 3); b.cells[2] = [C.ICE, 1, 1, 0];
+  const p = { type: 'M', rot: 0, x: 3, y: 2 };
+  const r = C.lock(b, p);
+  assert.equal(r.cleared, 0); assert.equal(r.board.cells[2][0], C.CRACK); assert.ok(r.board.cells[2].every(Boolean)); // si incrina e la riga resta
+  const r2 = C.lock(r.board, { type: 'M', rot: 0, x: 0, y: 1 }); // un altro pezzo qualsiasi
+  assert.equal(r2.cleared, 1);
+  assert.ok(r2.mult > 1); // il ghiaccio incrinato vale 2
+});

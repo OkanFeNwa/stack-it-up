@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const KEY = 'incremental-blocks-save';
   const COLORS = ['#000', '#4dd0e1', '#ffd23f', '#b06cff', '#5bd96b', '#ff5c5c', '#4d7cff', '#ff9f43', '#e91e8c', '#8bc34a', '#00bfa5', '#f48fb1', '#c0ca33', '#7e57c2', '#26c6da', '#ef6c00', '#d4e157', '#ec407a'];
-  const colorOf = (id) => (id === T.GOLD ? '#ffc21a' : id === T.DIAMOND ? '#7ee8ff' : COLORS[id]);
+  const colorOf = (id) => (id === T.GOLD ? '#ffc21a' : id === T.DIAMOND ? '#7ee8ff' : id === T.ICE ? '#e8f8ff' : id === T.CRACK ? '#9fcbe8' : COLORS[id]);
   const SKILLS = {
     skillBomb: { icon: 'crosshair' },
     skillGold: { icon: 'star' },
@@ -159,11 +159,30 @@
     while (queue.length < 2) queue.push(rnd());
     if (!G.tutStep(S) && G.mascotAppears(S, 'overflow')) startMascot();
   }
+  // ---------- eventi sul campo ----------
+  // Ogni 1-2 minuti di gioco attivo capita un evento a sorpresa: Jackpot (punti ×3), Pioggia d'oro, Gelata (blocchi di ghiaccio), Raffica (bot più veloce).
+  let jackpot = 0, evT = 60 + Math.random() * 60;
+  const plainCells = () => { const c = []; board.cells.forEach((row, y) => row.forEach((v, x) => { if (v && v < T.GOLD) c.push([x, y]); })); return c; };
+  function fireEvent() {
+    const plain = plainCells(), pool = ['jackpot', 'jackpot', 'burst', 'burst']; if (plain.length >= 6) pool.push('gold', 'gold', 'gold', 'frost', 'frost');
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    if (id === 'jackpot') jackpot = 15;
+    else if (id === 'burst') turbo = Math.max(turbo, 8);
+    else {
+      const n = id === 'gold' ? 6 : 4;
+      for (let i = 0; i < n && plain.length; i++) {
+        const [x, y] = plain.splice(Math.floor(Math.random() * plain.length), 1)[0];
+        board.cells[y][x] = id === 'frost' ? T.ICE : Math.random() < 0.15 + T.diamondChance(S) ? T.DIAMOND : T.GOLD;
+        if (S.settings.effects && fx.parts.length < 150) fx.parts.push({ x: x + 0.5, y: y + 0.5, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, t: 0.6, c: id === 'frost' ? '#bfeaff' : '#fff6a8' });
+      }
+    }
+    $('msg').textContent = tr('ev_' + id); msgTimer = 7; sfx('skill'); stat('events', 1);
+  }
   function reward(lines, rows, mult) {
     if (!lines) return;
     if (G.tutStep(S)) { burst(rows, 0); sfx('clear', lines); bump(); evt('line'); return; } // nel tutorial non si guadagna nulla
     let pts = T.scoreForClear(S, lines);
-    pts = Math.round(pts * (mult || 1)); // oro e diamante pesano di più
+    pts = Math.round(pts * (mult || 1) * (jackpot > 0 ? 3 : 1)); // oro e diamante pesano di più; col Jackpot ×3
     S.points += pts; S.earned += pts; S.lines += lines; stat('best', lines, true);
     burst(rows, pts); sfx('clear', lines); bump(); evt('line');
   }
@@ -289,7 +308,7 @@
     ctx.stroke();
     const block = (x, y, id, a) => {
       ctx.globalAlpha = a;
-      if (id < 0) drawBomb(ctx, x * cell, y * cell, cell); else { block3d(ctx, x * cell, y * cell, cell, colorOf(id)); if (id >= T.GOLD) sparkle(ctx, x * cell, y * cell, cell, id === T.DIAMOND); }
+      if (id < 0) drawBomb(ctx, x * cell, y * cell, cell); else { block3d(ctx, x * cell, y * cell, cell, colorOf(id)); if (id === T.GOLD || id === T.DIAMOND) sparkle(ctx, x * cell, y * cell, cell, id === T.DIAMOND); else if (id === T.ICE || id === T.CRACK) frost(ctx, x * cell, y * cell, cell, id === T.CRACK); }
       ctx.globalAlpha = 1;
     };
     for (let y = 0; y < board.h; y++) for (let x = 0; x < board.w; x++) if (board.cells[y][x]) block(x, y, board.cells[y][x], 1);
@@ -360,6 +379,13 @@
     if (f > 0.02) { g.fillStyle = 'rgba(255,255,255,' + 0.55 * f + ')'; g.fillRect(x, y, s, s); }
   }
   // Oro e diamante: riflesso che attraversa il blocco, luce che pulsa e stelline che brillano.
+  function frost(g, x, y, s, cracked) { // ghiaccio: riflesso freddo; incrinato: crepe
+    g.save(); g.beginPath(); g.rect(x + 1, y + 1, s - 2, s - 2); g.clip();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, y, s, s * 0.45); g.strokeStyle = 'rgba(110,200,255,.9)'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, s - 4, s - 4);
+    if (cracked) { g.strokeStyle = 'rgba(20,60,110,.85)'; g.lineWidth = Math.max(1, s * 0.06); g.beginPath();
+      g.moveTo(x + s * 0.55, y); g.lineTo(x + s * 0.4, y + s * 0.35); g.lineTo(x + s * 0.62, y + s * 0.55); g.lineTo(x + s * 0.35, y + s); g.moveTo(x + s * 0.4, y + s * 0.35); g.lineTo(x, y + s * 0.5); g.stroke(); }
+    g.restore();
+  }
   function sparkle(g, x, y, s, diamond) {
     const t = performance.now() / 1000, ph = x * 0.013 + y * 0.009; // ogni cella è sfasata
     g.save(); g.beginPath(); g.rect(x + 1, y + 1, s - 2, s - 2); g.clip();
@@ -615,7 +641,7 @@
     const n = T.prestige(S); if (!n) return;
     const gain = n.pp - (S.pp || 0);
     S = G.sync(n); prAsk = false; shopGrp = 'bot';
-    board = null; piece = null; queue = []; plan = null; botAcc = 0; turbo = 0; for (const k in cd) cd[k] = 0;
+    board = null; piece = null; queue = []; plan = null; botAcc = 0; turbo = 0; jackpot = 0; for (const k in cd) cd[k] = 0;
     applySize(); save(); lastKey = null; refreshLive(true); sfx('skill'); shake(); $('msg').textContent = tr('pr_done').replace('{n}', gain); openTree(); pushSoon(true);
   }
   function upRow(u) {
@@ -1201,6 +1227,8 @@
     S.time = (S.time || 0) + dt; rateT += dt; if (rateT >= 10) sampleRate();
     for (const id in cd) cd[id] = Math.max(0, cd[id] - dt);
     turbo = Math.max(0, turbo - dt); stepFx(dt);
+    jackpot = Math.max(0, jackpot - dt); $('stage').classList.toggle('jackpot', jackpot > 0);
+    if (!G.tutStep(S) && S.mascot >= 4 && lv('botUnlock') > 0 && (evT -= dt) <= 0) { evT = 60 + Math.random() * 60; fireEvent(); }
     if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
     let fallEvery = 0.9; // secondi per riga; col bot cresce la velocità di caduta
     if (botOn()) {

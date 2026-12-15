@@ -22,7 +22,8 @@
   };
   const STANDARD = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'], EXTRA = ['C', 'D', 'P', 'U', 'V', 'M', 'Y', 'Q', 'F', 'X'];
   // Blocchi speciali sul campo: oro vale 3x, diamante 5x quando la riga viene completata.
-  const GOLD = 100, DIAMOND = 101, CELL_VALUE = { 100: 3, 101: 5 };
+  // Ghiaccio (ICE): una riga completa con un blocco di ghiaccio non sparisce subito: il ghiaccio si incrina (CRACK) e la riga va via al colpo dopo; vale il doppio.
+  const GOLD = 100, DIAMOND = 101, ICE = 102, CRACK = 103, CELL_VALUE = { 100: 3, 101: 5, 102: 2, 103: 2 };
   const norm = (c) => {
     const mx = Math.min(...c.map((p) => p[0])), my = Math.min(...c.map((p) => p[1]));
     return c.map(([x, y]) => [x - mx, y - my]);
@@ -70,9 +71,9 @@
       if (y >= 0) cells[y][p.x + dx] = id;
     }
     const rows = [];
-    cells.forEach((r, y) => { if (r.every(Boolean)) rows.push(y); });
-    const kept = cells.filter((r) => !r.every(Boolean));
-    const cleared = b.h - kept.length;
+    cells.forEach((r, y) => { if (r.every(Boolean)) { if (r.includes(ICE)) { for (let x = 0; x < r.length; x++) if (r[x] === ICE) r[x] = CRACK; } else rows.push(y); } }); // riga col ghiaccio: si incrina e resta
+    const kept = cells.filter((_, y) => !rows.includes(y));
+    const cleared = rows.length;
     // moltiplicatore medio delle righe completate (oro/diamante pesano di più)
     const mult = rows.length ? rows.reduce((s, y) => s + cells[y].reduce((a, v) => a + (CELL_VALUE[v] || 1), 0) / b.w, 0) / rows.length : 1;
     while (kept.length < b.h) kept.unshift(Array(b.w).fill(0));
@@ -97,7 +98,7 @@
     return n;
   }
 
-  const api = { PIECES, TYPES, STANDARD, EXTRA, GOLD, DIAMOND, newBoard, collides, rotate, dropY, lock, clearBottom, resize, cellsOf };
+  const api = { PIECES, TYPES, STANDARD, EXTRA, GOLD, DIAMOND, ICE, CRACK, newBoard, collides, rotate, dropY, lock, clearBottom, resize, cellsOf };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.TI = Object.assign(window.TI || {}, api);
 })();

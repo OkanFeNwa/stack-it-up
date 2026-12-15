@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.10.0', date: '2026-12-15', notes: {
+      en: ['Field events: every minute or two something unexpected happens — Jackpot (points ×3 for 15 s), Gold rain, Frost or a Burst of bot speed.', 'New ice blocks (from the Frost event): a row with ice cracks it first and only clears on the next piece, but ice pays double.'],
+      it: ['Eventi sul campo: ogni minuto o due succede qualcosa di inatteso — Jackpot (punti ×3 per 15 s), Pioggia d\'oro, Gelata o una Raffica di velocità del bot.', 'Nuovi blocchi di ghiaccio (dall\'evento Gelata): una riga con il ghiaccio prima lo incrina e sparisce solo al pezzo successivo, ma il ghiaccio paga il doppio.'],
+      es: ['Eventos en el campo: cada uno o dos minutos ocurre algo inesperado — Jackpot (puntos ×3 durante 15 s), Lluvia de oro, Helada o una Ráfaga de velocidad del bot.', 'Nuevos bloques de hielo (del evento Helada): una fila con hielo primero lo agrieta y solo desaparece con la siguiente pieza, pero el hielo paga el doble.'],
+      fr: ['Événements sur le terrain : toutes les une ou deux minutes, il se passe quelque chose d’inattendu — Jackpot (points ×3 pendant 15 s), Pluie d’or, Gel ou Rafale de vitesse du bot.', 'Nouveaux blocs de glace (événement Gel) : une ligne avec de la glace la fissure d’abord et ne disparaît qu’à la pièce suivante, mais la glace paie le double.'],
+      de: ['Feld-Ereignisse: Alle ein bis zwei Minuten passiert etwas Unerwartetes — Jackpot (Punkte ×3 für 15 s), Goldregen, Frost oder eine Böe Bot-Tempo.', 'Neue Eisblöcke (aus dem Ereignis Frost): Eine Reihe mit Eis bekommt zuerst Risse und verschwindet erst mit dem nächsten Teil, dafür zahlt Eis doppelt.'] } },
     { v: '1.9.0', date: '2026-12-15', notes: {
       en: ['Beyond the prestige tree: once it is complete, spend PP on repeatable upgrades — Resonance (+8% points per level), Echo (+5% PP from each rebirth) and Homecoming (+2% offline earnings, up to level 20). Each level costs more than the last.'],
       it: ['Oltre l\'albero del prestigio: una volta completato, i PP si spendono in potenziamenti ripetibili — Risonanza (+8% punti a livello), Eco (+5% PP a ogni rinascita) e Ritorno (+2% al guadagno offline, fino al livello 20). Ogni livello costa più del precedente.'],
