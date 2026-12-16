@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.23.1', date: '2026-12-16', notes: {
+      en: ['Fix: the "Bot uses skills" node now uses each skill as soon as it is ready (if the board isn\'t empty). Before, Laser, Bomb and Golden rain waited for the stack to be very high and almost never fired.'],
+      it: ['Correzione: il nodo «Bot attiva abilità» ora usa ogni abilità appena è pronta (se il campo non è vuoto). Prima Laser, Bomba e Pioggia d\'oro aspettavano che la pila fosse molto alta e quasi non partivano mai.'],
+      es: ['Corrección: el nodo «Bot activa habilidades» ahora usa cada habilidad en cuanto está lista (si el campo no está vacío). Antes Láser, Bomba y Lluvia de oro esperaban a que la pila fuera muy alta y casi nunca se usaban.'],
+      fr: ['Correction : le nœud « Le bot active les capacités » utilise maintenant chaque capacité dès qu\'elle est prête (si le terrain n\'est pas vide). Avant, Laser, Bombe et Pluie d\'or attendaient une pile très haute et ne partaient presque jamais.'],
+      de: ['Korrektur: Der Knoten „Bot setzt Fähigkeiten ein“ nutzt jede Fähigkeit jetzt, sobald sie bereit ist (wenn das Feld nicht leer ist). Vorher warteten Laser, Bombe und Goldregen auf einen sehr hohen Stapel und lösten fast nie aus.'] } },
     { v: '1.23.0', date: '2026-12-15', notes: {
       en: ['Challenges now follow the server date instead of the device clock, so changing the device time no longer gives new challenges. New challenges need an internet connection the first time; offline you keep the ones you have.'],
       it: ['Le sfide ora seguono la data del server e non l\'orologio del dispositivo: cambiare l\'ora del dispositivo non dà più sfide nuove. Per ricevere le nuove sfide serve internet; offline restano quelle già assegnate.'],

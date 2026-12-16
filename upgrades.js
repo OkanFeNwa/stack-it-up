@@ -135,15 +135,15 @@
   const rainRows = (s) => 2 + lvl(s, 'skillRain');                          // righe più alte che diventano oro
   const chainCount = (s) => (lvl(s, 'bombChain') ? 2 + lvl(s, 'bombChain') : 0); // mini-esplosioni dopo la bomba
   const skillCooldown = (s, id) => (id === 'skillBomb' ? bombCooldown(s) : id === 'skillLaser' ? Math.round(75 * Math.pow(0.92, Math.max(0, lvl(s, 'skillLaser') - 1))) : 90);
-  // Bot attiva abilità (nodo pAuto): quali abilità usare ora. fill = altezza della pila 0..1, plain = blocchi non ancora d'oro.
+  // Bot attiva abilità (nodo pAuto): quali abilità usare ora (tutte appena escono dal cooldown, se il campo non è vuoto). fill = altezza della pila 0..1, plain = blocchi non ancora d'oro.
   function autoSkills(s, cd, fill, plain) {
     if (!plvl(s, 'pAuto')) return [];
     const ready = (id) => lvl(s, id) > 0 && !(cd && cd[id] > 0);
     const out = [];
     if (ready('skillTurbo')) out.push('skillTurbo');
-    if (ready('skillLaser') && fill >= 0.7) out.push('skillLaser');
-    if (ready('skillBomb') && fill >= 0.6) out.push('skillBomb');
-    if (ready('skillRain') && fill >= 0.5 && plain > 0) out.push('skillRain');
+    if (ready('skillLaser') && fill > 0) out.push('skillLaser');   // appena sono pronte le usa, purché ci sia qualcosa su cui agire
+    if (ready('skillBomb') && fill > 0) out.push('skillBomb');
+    if (ready('skillRain') && plain > 0) out.push('skillRain');
     if (ready('skillGold') && plain > 0) out.push('skillGold');
     return out;
   }

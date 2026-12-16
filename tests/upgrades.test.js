@@ -115,7 +115,8 @@ test('bot attiva abilità: solo con il nodo e quando sono pronte', () => {
   const lv = { skillTurbo: 1, skillBomb: 1, skillGold: 1, skillLaser: 1, skillRain: 1 };
   assert.deepEqual(U.autoSkills({ lv, plv: {} }, {}, 1, 5), []);                           // senza pAuto niente
   const s = { lv, plv: { pAuto: 1 } };
-  assert.deepEqual(U.autoSkills(s, {}, 0.1, 5), ['skillTurbo', 'skillGold']);              // pila bassa: niente bomba/laser/pioggia
+  assert.deepEqual(U.autoSkills(s, {}, 0.1, 5), ['skillTurbo', 'skillLaser', 'skillBomb', 'skillRain', 'skillGold']); // pronte = usate, anche con la pila bassa
+  assert.deepEqual(U.autoSkills(s, {}, 0, 0), ['skillTurbo']);                              // campo vuoto: solo il turbo
   assert.deepEqual(U.autoSkills(s, {}, 0.8, 5), ['skillTurbo', 'skillLaser', 'skillBomb', 'skillRain', 'skillGold']);
   assert.deepEqual(U.autoSkills(s, { skillTurbo: 3, skillBomb: 1 }, 0.8, 0), ['skillLaser']); // in cooldown / tutto già oro
 });
