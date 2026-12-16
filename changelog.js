@@ -2,6 +2,12 @@
   // Registro delle novità, dalla più recente alla più vecchia. Ogni versione che esce ha la sua voce (un test lo controlla).
   // Il tipo (gioco / patch / bilanciamento) si ricava da cosa cambia rispetto alla voce precedente: vedi tools/release.js.
   const CHANGELOG = [
+    { v: '1.24.0', date: '2026-12-16', notes: {
+      en: ['Fix: offline earnings now measure time away with the server clock, not the device clock. Moving the device date forward no longer gives offline earnings. Offline earnings are granted once the server time is known (a connection is needed when opening the game).'],
+      it: ['Correzione: il guadagno offline ora misura il tempo lontano con l\'ora del server e non con l\'orologio del dispositivo. Spostare la data del dispositivo in avanti non dà più guadagni offline. Il guadagno viene accreditato quando l\'ora del server è nota (serve una connessione all\'apertura del gioco).'],
+      es: ['Corrección: las ganancias sin conexión ahora miden el tiempo fuera con el reloj del servidor, no con el del dispositivo. Adelantar la fecha del dispositivo ya no da ganancias sin conexión. Se abonan cuando se conoce la hora del servidor (hace falta conexión al abrir el juego).'],
+      fr: ['Correction : les gains hors ligne mesurent maintenant le temps d\'absence avec l\'horloge du serveur et non celle de l\'appareil. Avancer la date de l\'appareil ne donne plus de gains hors ligne. Ils sont crédités quand l\'heure du serveur est connue (une connexion est nécessaire à l\'ouverture du jeu).'],
+      de: ['Korrektur: Offline-Gewinne messen die Abwesenheit jetzt mit der Serveruhr statt mit der Geräteuhr. Das Datum am Gerät vorzustellen bringt keine Offline-Gewinne mehr. Sie werden gutgeschrieben, sobald die Serverzeit bekannt ist (beim Öffnen des Spiels ist eine Verbindung nötig).'] } },
     { v: '1.23.1', date: '2026-12-16', notes: {
       en: ['Fix: the "Bot uses skills" node now uses each skill as soon as it is ready (if the board isn\'t empty). Before, Laser, Bomb and Golden rain waited for the stack to be very high and almost never fired.'],
       it: ['Correzione: il nodo «Bot attiva abilità» ora usa ogni abilità appena è pronta (se il campo non è vuoto). Prima Laser, Bomba e Pioggia d\'oro aspettavano che la pila fosse molto alta e quasi non partivano mai.'],

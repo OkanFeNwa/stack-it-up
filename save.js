@@ -6,7 +6,7 @@
   };
   const copyKeys = () => JSON.parse(JSON.stringify(DEFAULT_KEYS));
   const newState = () => ({
-    points: 0, earned: 0, lines: 0, time: 0, pieces: 0, seen: 0, rate: 0, // seen = ultimo salvataggio (ms), rate = punti/secondo medi: servono al guadagno offline
+    points: 0, earned: 0, lines: 0, time: 0, pieces: 0, seen: 0, seenSrv: 0, rate: 0, // seen = ultimo salvataggio (ms), rate = punti/secondo medi: servono al guadagno offline
     lv: {}, lang: null, muted: false,
     tut: 0, mascot: 0, flags: {},
     ach: {}, st: {}, elv: {}, ch: null, // ch = sfida del giorno e della settimana (challenges.js) // elv = livelli dei potenziamenti infiniti del prestigio

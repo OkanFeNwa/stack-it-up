@@ -34,7 +34,7 @@
 
   const rnd = () => { const pool = T.STANDARD.concat(T.EXTRA.slice(0, lv('extraPieces'))); return pool[Math.floor(Math.random() * pool.length)]; };
   const say = (k) => { $('msg').textContent = tr(k); msgTimer = 3; };
-  const save = () => { S.seen = Date.now(); try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
+  const save = () => { S.seen = Date.now(); const sn = serverNow(); if (sn != null) S.seenSrv = Math.floor(sn); try { localStorage.setItem(KEY, T.serialize(S)); } catch (e) {} };
   const botUnlocked = () => lv('botUnlock') > 0;
   const botOn = () => botUnlocked() && S.settings.bot !== false; // il bot si può spegnere per giocare a mano
 
@@ -1369,7 +1369,13 @@
     if (homeOpen) buildStatic(); else { $('msg').textContent = awayText(); msgTimer = 7; }
   }
   // All'apertura: chi ha un account aspetta la prima sincronizzazione (il salvataggio più recente può essere online).
-  function settleOffline() { if (!offlinePending) return; offlinePending = false; grantOffline((Date.now() - (S.seen || Date.now())) / 1000); }
+  // Il tempo lontano si misura con l'ora del server (non con l'orologio del dispositivo, che si può spostare): finché non è nota si aspetta.
+  function settleOffline() {
+    if (!offlinePending) return;
+    const sn = serverNow(); if (sn == null) { setTimeout(settleOffline, 2000); return; }
+    offlinePending = false;
+    grantOffline(Math.max(0, S.seenSrv ? (sn - S.seenSrv) / 1000 : (Date.now() - (S.seen || Date.now())) / 1000)); // salvataggi vecchi (senza ora del server): una volta sola con l'orologio locale
+  }
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pushTm(60000); } });
   // cronometro: tempo di gioco effettivo (fermo in pausa), salvato col resto
   const fmtTime = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
