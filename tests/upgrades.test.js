@@ -245,3 +245,11 @@ test('bot compratore: paga sempre il prezzo normale', () => {
   assert.equal(U.autoBuy({ ...s, points: c }).state.lv.botSpeed, 1);
   assert.equal(U.autoBuy({ ...s, points: c - 1 }).bought, 0);
 });
+
+test('bot compratore: non rinasce e non compra upgrade del prestigio né infiniti', () => {
+  const s = { points: 1e30, earned: 1e30, pp: 50, ppTotal: 50, prestiges: 3, lv: { botUnlock: 1 }, plv: { pBot: 1, pBuyer: 1 }, elv: {}, settings: {} };
+  const r = U.autoBuy(s);
+  assert.ok(r.bought > 0);
+  assert.equal(r.state.prestiges, 3); assert.equal(r.state.pp, 50); assert.equal(r.state.earned, 1e30);
+  assert.deepEqual(r.state.plv, s.plv); assert.deepEqual(r.state.elv, {});
+});
